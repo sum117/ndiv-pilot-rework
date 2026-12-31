@@ -44,7 +44,7 @@ Every release is scanned with VirusTotal. The link to the report and the checksu
 - It hasn't been tested in multiplayer.
 - Another mod that replaces the game's skin or hair shader won't work together with this one.
 
-The full list is in the [issues](https://github.com/sum117/ndiv-pilot-rework/issues), and the plan is on the [board](https://github.com/users/sum117/projects/BOARD_NUMBER). Found something else? [Open an issue](https://github.com/sum117/ndiv-pilot-rework/issues/new/choose) with a screenshot.
+The full list is in the [issues](https://github.com/sum117/ndiv-pilot-rework/issues), and the plan is on the [board](https://github.com/users/sum117/projects/5). Found something else? [Open an issue](https://github.com/sum117/ndiv-pilot-rework/issues/new/choose) with a screenshot.
 
 ## Change it or build it yourself
 
