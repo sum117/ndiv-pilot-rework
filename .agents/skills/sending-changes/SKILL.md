@@ -1,6 +1,6 @@
 ---
 name: sending-changes
-description: Opens issues and pull requests for Pilot Rework in the form the repository expects, with before and after pictures. Use when reporting a fault, writing down a task, preparing a branch, opening or updating a pull request.
+description: Opens issues and pull requests for Pilot Rework in the form the repository expects, with before and after pictures. Use when reporting a fault, writing down a task, preparing a branch, opening or updating a pull request, or when the pull request check fails.
 ---
 
 # Sending changes
@@ -26,5 +26,10 @@ Search the open ones first. Then pick the form in `.github/ISSUE_TEMPLATE/`:
    ```
 
    Name each file in its section, like `![before](./before.png)`. If your version of `gh` has no `--attach`, drop the files into the text on the website.
+6. `python3 .github/scripts/check_pull_request.py --body body.md origin/main HEAD` runs the same check as GitHub.
 
 End the text with the model and the tool that did the work, if an agent did it.
+
+## What the check refuses
+
+An empty section, a visible change without pictures, a JSON file that doesn't parse, badly formatted Python (`ruff format`), and files that don't belong here: `work/`, `out/`, Mixamo files, zips.

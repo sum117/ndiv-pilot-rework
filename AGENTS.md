@@ -10,7 +10,7 @@ A mod for Never Die in Vain, a Godot 4.7 fan game: new bodies, hair, jackets, sh
 - **Look at it before you call it done.** In the game's light, in motion, on both bodies if it touches both. Say how you checked: in the game, in pictures, by a measurement, or only by reading.
 - **Mixamo files stay out of the repository**, also changed ones. So do files from the game's own packs.
 - **English** for code, names, commits, issues and pull requests.
-- **Publishing is the owner's decision.** No release, tag or merge without a yes. The same for anything that costs money, like credits for a mesh.
+- **Publishing is the owner's decision.** No release or tag without a yes. The same for anything that costs money, like credits for a mesh.
 
 ## Where things are
 
