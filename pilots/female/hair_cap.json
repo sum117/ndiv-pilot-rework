@@ -1,0 +1,7 @@
+{
+  "parts": [{"from": "ponytail", "least": 0.3, "box": [[-0.3, 0.4, -0.2], [0.3, 1.1, 0.5]]}],
+  "fit": {"scale": 0.5541, "stretch_z": 0.9315, "pivot_y": 0.75, "move": [0, 1.7071, -0.0617], "tilt": 0.9, "head_dz": -0.008},
+  "round": {},
+  "color": "#3b2a22",
+  "drawing": {"of": "female_hair_ponytail", "without": ["back"]}
+}

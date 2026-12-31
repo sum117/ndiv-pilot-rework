@@ -1,0 +1,105 @@
+{
+ "height": 1.838,
+ "original": "apose_web_rigged",
+ "hair": {"styles": ["bob", "braid", "cap", "medium", "pigtails", "pixie", "ponytail", "spacebuns", "topbun", "twintails"], "cap": "cap"},
+ "head_from": "base",
+ "jackets": ["bomber", "maverick", "puffa", "circuit", "varsity", "sherpa", "rescue"],
+ "neck_cut": 1.538,
+ "finger_length": 0.106,
+ "keep_figure": {"hide": {"behind": {"x": 0.095, "y": [1.27, 1.42], "z": -0.03}}},
+ "arm_starts": {"top": 0.215, "armpit": 0.18, "width": [0.07, 0.13]},
+ "shoulder": {"melt": 0.03, "round": 0.05, "ball": [0.042, 0.042, 0.042], "reach": [0.13, 0.19], "inner": [0.07, 0.115], "rounds": 14},
+ "arms_out": {"upperarm": 7, "lowerarm": 11, "hand": 11},
+ "outfits": {
+  "base": {"mesh": "base", "head_dz": 0.0, "neck_fit": [1.0, 1.0], "waist": 1.06, "boot_top": 0.13},
+  "casual": {
+   "armpit_light": {"lift": 45, "near": 0.09, "far": 0.14, "below": 0.075},
+   "mesh": "casual",
+   "game": {"bald": "apose_web_rigged", "prefixes": ["master_"], "jackets": ["master_"]},
+   "head_dz": -0.008,
+   "neck_fit": [0.98, 0.84],
+   "waist": 1.062,
+   "boot_top": 0.245
+  },
+  "hardsuit": {
+   "mesh": "hardsuit",
+   "game": {"bald": "hardsuit_hd_rigged", "prefixes": ["hsd_"], "studio_holds": false},
+   "head_dz": -0.014,
+   "neck_fit": [0.98, 0.86],
+   "waist": 1.06,
+   "boot_top": 0.235,
+   "hard_edge": 45,
+   "a_pose": {"shoulder_drop": 0.75, "drop_undone": 0.8},
+   "arms_out": {"upperarm": 12, "lowerarm": 16, "hand": 15},
+   "reshape": [
+    {
+     "name": "rear hip plate, face",
+     "points": [
+      [0.1109, 1.1269, -0.0831, 0.1183, 1.1288],
+      [0.0741, 1.1125, -0.1082, 0.1029, 1.1158],
+      [0.0561, 1.1044, -0.1145, 0.0862, 1.1035],
+      [0.0561, 1.0981, -0.1181, 0.0842, 1.0985],
+      [0.075, 1.0793, -0.1288, 0.099, 1.0715],
+      [0.0822, 1.0775, -0.1288, 0.1048, 1.07],
+      [0.0974, 1.0847, -0.1217, 0.1202, 1.0785],
+      [0.1298, 1.0972, -0.0929, 0.1346, 1.0894]
+     ],
+     "hold": [[0.1486, 1.1017, -0.0561], [0.1315, 1.1322, -0.0489]]
+    },
+    {
+     "name": "rear hip plate, rim",
+     "points": [
+      [0.1037, 1.126, -0.0768, 0.1096, 1.1235],
+      [0.0678, 1.1098, -0.101, 0.0908, 1.1088],
+      [0.0498, 1.1017, -0.1073, 0.0812, 1.1035],
+      [0.0507, 1.0936, -0.1127, 0.08, 1.0965],
+      [0.0723, 1.0721, -0.1262, 0.0965, 1.0665],
+      [0.0813, 1.0712, -0.1262, 0.1062, 1.0646],
+      [0.0974, 1.0775, -0.1181, 0.1227, 1.0727],
+      [0.1262, 1.0882, -0.0893, 0.1356, 1.0831]
+     ],
+     "hold": [
+      [0.0893, 1.1412, -0.075],
+      [0.0436, 1.1421, -0.0858],
+      [0.0408, 1.0568, -0.1369],
+      [0.084, 1.0604, -0.1342],
+      [0.128, 1.0631, -0.1109],
+      [0.1441, 1.0936, -0.0543],
+      [0.1226, 1.1314, -0.0462]
+     ]
+    }
+   ]
+  },
+  "uniform": {
+   "iron": [{"at": [0.088, 1.478], "size": [0.036, 0.048], "both": true}],"mesh": "uniform", "a_pose": {"shoulder_drop": 0.0, "drop_undone": 0.0},
+   "shoulder": {"ball": [0.03, 0.03, 0.03], "pad": {"from": [0.1, 1.507, -0.045], "to": [0.17, 1.485, -0.052], "r": 0.022, "flat": 1.6, "fall": [[0.206, 1.474], [0.258, 1.335]], "melt": 0.045, "soft": 0.04}}, 
+   "game": {"bald": "female_uniform_rigged", "prefixes": ["fu_"], "studio_holds": false}, "head_dz": -0.01, "neck_fit": [0.98, 0.86], "waist": 0.815, "sleeve_head": [0.158, 0.3], "boot_top": 0.245},
+  "undersuit": {
+   "like": "hardsuit",
+   "game": {"prefixes": ["msf_"], "jackets": ["msf_"]},
+   "under_jacket": {"slim": "casual", "above": [1.03, 1.07], "cuff": [0.575, 0.60], "collar": [1.462, 1.482], "gap": 0.002},
+   "a_pose": {"shoulder_drop": 0.5, "drop_undone": 0.5},
+   "arms_out": {"upperarm": 7, "lowerarm": 11, "hand": 11}
+  }
+ },
+ "joints": {
+  "shoulder_x": 0.156,
+  "elbow_x": 0.432,
+  "wrist_x": 0.664,
+  "hip_y": 0.965,
+  "hip_x": 0.098,
+  "knee_y": 0.512,
+  "ankle_y": 0.112,
+  "ball_y": 0.03,
+  "ball_z": 0.04,
+  "toe_z": 0.1,
+  "clavicle": [0.02, 1.465, 0.03],
+  "pelvis_y": 0.917,
+  "spine_y": [1.07, 1.19, 1.32],
+  "neck_y": 1.505,
+  "head_y": 1.592
+ },
+ "face": {"y": [1.556, 1.775], "z_min": 0.012},
+ "hat": {"rim_y": 1.7, "brow_y": 1.765, "ease": 1.05, "forward": 0.008, "like": "master_"},
+ "a_pose": {"x": 0.167, "y": 1.403, "slope": 0.47, "z": -0.012, "shoulder_forward": 0.5, "shoulder_drop": 0.5, "drop_undone": 0.5}
+}

@@ -1,0 +1,11 @@
+name: Idea
+description: Something you'd like to see in the mod
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: A picture of what you mean helps a lot.
+    validations:
+      required: true

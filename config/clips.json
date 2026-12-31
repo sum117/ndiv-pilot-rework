@@ -1,0 +1,354 @@
+{
+ "ual/Idle": {
+  "mixamo": "idle",
+  "head_pitch": 8,
+  "yaw": -11,
+  "chest": 6,
+  "own_length": true,
+  "floor": "lowest",
+  "flat": true
+ },
+ "ual/Walk": {
+  "mixamo": "walk",
+  "head_pitch": 20,
+  "own_length": true,
+  "ground": 1.695,
+  "floor": "lowest"
+ },
+ "ual/Jog_Fwd": {
+  "mixamo": "run_medium",
+  "head_pitch": 18,
+  "own_length": true,
+  "ground": 3.66,
+  "floor": "lowest"
+ },
+ "ual/Sitting_Idle": {
+  "mixamo": "sit_a",
+  "own_length": true,
+  "seat": 0.592,
+  "upright": 1,
+  "rest": true
+ },
+ "ual/Sitting_Talking": {
+  "mixamo": "sit_talk_a",
+  "own_length": true,
+  "seat": 0.592,
+  "feet_of": "ual/Sitting_Idle",
+  "part": [
+   31.5,
+   39
+  ],
+  "blend": 0.4,
+  "upright": 0.8,
+  "rest": true
+ },
+ "ual/Idle_Talking": {
+  "mixamo": "talk_a",
+  "own_length": true,
+  "floor": "stand",
+  "yaw": "front",
+  "tall": 0.02
+ },
+ "ual/Interact": {
+  "mixamo": "button",
+  "own_length": true,
+  "floor": "stand",
+  "yaw": "front",
+  "tall": 0.02
+ },
+ "ual/PickUp_Table": {
+  "floor": "stand",
+  "keep": 4,
+  "margin": 0.02
+ },
+ "ual/Idle_Torch": {
+  "floor": "stand"
+ },
+ "ual/Death01": {},
+ "ual2/Idle_TalkingPhone": {
+  "mixamo": "phone",
+  "own_length": true,
+  "floor": "stand",
+  "part": [
+   9.5,
+   18
+  ],
+  "blend": 0.4,
+  "yaw": "front",
+  "tall": 0.02,
+  "touch": [
+   [
+    "middle_01_r",
+    "Head",
+    [-0.105, 0.075, 0.035]
+   ]
+  ],
+  "right_arm": {
+   "mixamo": "phone_m",
+   "part": [
+    7.5,
+    19
+   ]
+  }
+ },
+ "ual2/Idle_Rail": {
+  "mixamo": "bored",
+  "own_length": true,
+  "floor": "stand",
+  "yaw": "front",
+  "tall": 0.025
+ },
+ "ual2/Idle_Rail_Call": {
+  "mixamo": "phone_m",
+  "own_length": true,
+  "floor": "stand",
+  "part": [
+   7.5,
+   19
+  ],
+  "blend": 0.4,
+  "yaw": "front",
+  "tall": 0.02,
+  "touch": [
+   [
+    "middle_01_r",
+    "Head",
+    [-0.105, 0.075, 0.035]
+   ]
+  ]
+ },
+ "ual2/Idle_FoldArms": {
+  "floor": "stand",
+  "tall": 0.02
+ },
+ "ual2/OverhandThrow": {},
+ "ual2/Bow_Aim_Down": {
+  "floor": "stand"
+ },
+ "ual2/ClimbUp_1m": {},
+ "ual2/LiftAir_Idle": {},
+ "hand/Hold_R": {
+  "seconds": 0.3333333,
+  "keys": [
+   {
+    "t": 0,
+    "can": [-0.14, -0.18, 0.3],
+    "top": [0.05, 1, 0.08],
+    "fingers": [0.35, 0.05, 1],
+    "pole": [-0.35, -1, -0.3]
+   }
+  ]
+ },
+ "hand/Sip_R_f": {
+  "seconds": 3.2,
+  "keys": [
+   {
+    "t": 0,
+    "can": [-0.14, -0.18, 0.3],
+    "top": [0.05, 1, 0.08],
+    "fingers": [0.35, 0.05, 1],
+    "pole": [-0.35, -1, -0.3]
+   },
+   {
+    "t": 0.55,
+    "can": [-0.11, 0.06, 0.29],
+    "top": [0.06, 1, -0.2],
+    "fingers": [0.4, 0.55, 1],
+    "pole": [-0.6, -1, -0.05],
+    "raise": 2
+   },
+   {
+    "t": 1.0,
+    "lips": 18,
+    "pole": [-0.7, -1, 0.2],
+    "raise": 4
+   },
+   {
+    "t": 1.95,
+    "lips": 24,
+    "pole": [-0.95, -1, 0.3],
+    "raise": 6
+   },
+   {
+    "t": 2.4,
+    "can": [-0.11, 0.06, 0.29],
+    "top": [0.06, 1, -0.2],
+    "fingers": [0.4, 0.55, 1],
+    "pole": [-0.6, -1, -0.05],
+    "raise": 2
+   },
+   {
+    "t": 2.85,
+    "can": [-0.14, -0.18, 0.3],
+    "top": [0.05, 1, 0.08],
+    "fingers": [0.35, 0.05, 1],
+    "pole": [-0.35, -1, -0.3]
+   },
+   {
+    "t": 3.2,
+    "can": [-0.14, -0.18, 0.3],
+    "top": [0.05, 1, 0.08],
+    "fingers": [0.35, 0.05, 1],
+    "pole": [-0.35, -1, -0.3]
+   }
+  ]
+ },
+ "hand/Sip_R_m": {
+  "seconds": 3.2,
+  "keys": [
+   {
+    "t": 0,
+    "can": [-0.14, -0.18, 0.3],
+    "top": [0.05, 1, 0.08],
+    "fingers": [0.35, 0.05, 1],
+    "pole": [-0.35, -1, -0.3]
+   },
+   {
+    "t": 0.55,
+    "can": [-0.11, 0.06, 0.29],
+    "top": [0.06, 1, -0.2],
+    "fingers": [0.4, 0.55, 1],
+    "pole": [-0.6, -1, -0.05],
+    "raise": 2
+   },
+   {
+    "t": 1.0,
+    "lips": 18,
+    "pole": [-1.1, -1, 0.15],
+    "raise": 4
+   },
+   {
+    "t": 1.95,
+    "lips": 24,
+    "pole": [-1.3, -1, 0.25],
+    "raise": 6
+   },
+   {
+    "t": 2.4,
+    "can": [-0.11, 0.06, 0.29],
+    "top": [0.06, 1, -0.2],
+    "fingers": [0.4, 0.55, 1],
+    "pole": [-0.6, -1, -0.05],
+    "raise": 2
+   },
+   {
+    "t": 2.85,
+    "can": [-0.14, -0.18, 0.3],
+    "top": [0.05, 1, 0.08],
+    "fingers": [0.35, 0.05, 1],
+    "pole": [-0.35, -1, -0.3]
+   },
+   {
+    "t": 3.2,
+    "can": [-0.14, -0.18, 0.3],
+    "top": [0.05, 1, 0.08],
+    "fingers": [0.35, 0.05, 1],
+    "pole": [-0.35, -1, -0.3]
+   }
+  ]
+ },
+ "smoke/Smoke_Rest": {
+  "prop": "cigarette",
+  "seconds": 0.3333333333333333,
+  "keys": [
+   {
+    "t": 0,
+    "can": [-0.21, -0.21, 0.23],
+    "top": [-0.8, 0.3, 0.8],
+    "fingers": [0.3, -0.5, 1],
+    "pole": [-0.7, -1, -0.3]
+   }
+  ]
+ },
+ "smoke/Smoke_Drag": {
+  "prop": "cigarette",
+  "seconds": 3.2,
+  "keys": [
+   {
+    "t": 0,
+    "can": [-0.21, -0.21, 0.23],
+    "top": [-0.8, 0.3, 0.8],
+    "fingers": [0.3, -0.5, 1],
+    "pole": [-0.7, -1, -0.3]
+   },
+   {
+    "t": 0.42,
+    "can": [-0.2, 0.05, 0.28],
+    "top": [-0.9, 0.25, 0.5],
+    "fingers": [0.35, 0.6, 1],
+    "pole": [-0.7, -1, -0.1],
+    "raise": 2
+   },
+   {
+    "t": 0.8,
+    "lips": -10,
+    "pole": [-1.1, -1, 0.4],
+    "raise": 5
+   },
+   {
+    "t": 1.1,
+    "lips": -10,
+    "pole": [-1.1, -1, 0.4],
+    "raise": 5
+   },
+   {
+    "t": 1.6,
+    "can": [-0.3, 0.06, 0.24],
+    "top": [-0.9, 0.3, 0.5],
+    "fingers": [0.1, 0.5, 1],
+    "pole": [-0.6, -1, -0.3],
+    "raise": 2
+   },
+   {
+    "t": 2.1,
+    "can": [-0.3, 0.06, 0.24],
+    "top": [-0.9, 0.3, 0.5],
+    "fingers": [0.1, 0.5, 1],
+    "pole": [-0.6, -1, -0.3],
+    "raise": 2
+   },
+   {
+    "t": 2.85,
+    "can": [-0.21, -0.21, 0.23],
+    "top": [-0.8, 0.3, 0.8],
+    "fingers": [0.3, -0.5, 1],
+    "pole": [-0.7, -1, -0.3]
+   },
+   {
+    "t": 3.2,
+    "can": [-0.21, -0.21, 0.23],
+    "top": [-0.8, 0.3, 0.8],
+    "fingers": [0.3, -0.5, 1],
+    "pole": [-0.7, -1, -0.3]
+   }
+  ]
+ },
+ "drill/Attention": {
+  "floor": "stand",
+  "straight": 0.85,
+  "hang": [
+   "_l",
+   "_r"
+  ]
+ },
+ "drill/Salute": {
+  "floor": "stand",
+  "straight": 0.85,
+  "hang": [
+   "_l"
+  ],
+  "keys": [
+   {
+    "t": 0,
+    "tip": [-0.088, 0.12, 0.092],
+    "fingers": [0.8, 0.52, -0.05],
+    "palm": [0.12, -1, -0.12],
+    "pole": [-1, -0.2, 0.35],
+    "raise": 8
+   }
+  ]
+ },
+ "dance/sprint": {
+  "mixamo": "sprint"
+ }
+}

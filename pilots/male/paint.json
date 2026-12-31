@@ -1,0 +1,2502 @@
+{
+ "casual": {
+  "ramps": {
+   "skin": {
+    "steps": [
+     [
+      0,
+      [
+       92,
+       48,
+       44
+      ]
+     ],
+     [
+      40,
+      [
+       222,
+       146,
+       124
+      ]
+     ],
+     [
+      66,
+      [
+       254,
+       192,
+       166
+      ]
+     ]
+    ],
+    "soft": 5
+   },
+   "dark": {
+    "steps": [
+     [
+      0,
+      [
+       13,
+       13,
+       17
+      ]
+     ],
+     [
+      7.5,
+      [
+       25,
+       25,
+       31
+      ]
+     ],
+     [
+      14.5,
+      [
+       40,
+       41,
+       48
+      ]
+     ]
+    ],
+    "soft": 2.2
+   },
+   "denim": {
+    "steps": [
+     [
+      0,
+      [
+       22,
+       28,
+       45
+      ]
+     ],
+     [
+      14,
+      [
+       45,
+       60,
+       88
+      ]
+     ],
+     [
+      25.5,
+      [
+       64,
+       86,
+       118
+      ]
+     ]
+    ],
+    "soft": 3
+   }
+  },
+  "materials": [
+   {
+    "ramp": "skin",
+    "chroma": [
+     18,
+     999
+    ],
+    "hue": [
+     15,
+     85
+    ],
+    "light": [
+     38,
+     999
+    ],
+    "open": 2
+   },
+   {
+    "ramp": "denim",
+    "chroma": [
+     7,
+     999
+    ],
+    "hue": [
+     -120,
+     -60
+    ],
+    "light": [
+     12,
+     999
+    ],
+    "height": [
+     [
+      0.18,
+      1.145
+     ]
+    ],
+    "open": 2
+   },
+   {
+    "ramp": "dark",
+    "chroma": [
+     -1,
+     8
+    ],
+    "light": [
+     -1,
+     33
+    ],
+    "height": [
+     [
+      -1,
+      0.3
+     ],
+     [
+      1.0,
+      9
+     ]
+    ],
+    "open": 5,
+    "rest": true
+   }
+  ],
+  "roughness": {
+   "skin": 225,
+   "dark": 232,
+   "denim": 238
+  },
+  "collar": {
+   "ramp": "dark",
+   "above": 1.545,
+   "within": 0.1
+  },
+  "hands": {
+   "ramp": "skin",
+   "from": 0.688
+  },
+  "armhole": {
+   "above": 1.33,
+   "y": [
+    1.33,
+    1.36,
+    1.38,
+    1.42,
+    1.47,
+    1.5,
+    1.53
+   ],
+   "x": [
+    0.186,
+    0.174,
+    0.165,
+    0.148,
+    0.136,
+    0.131,
+    0.13
+   ],
+   "inside": "dark",
+   "under_arm": [
+    0.05,
+    0.13,
+    0.14
+   ],
+   "line": 0.0021,
+   "clean": 0.028,
+   "clean_below": 1.425
+  },
+  "inner_leg": {
+   "ramp": "denim",
+   "below": 0.86,
+   "light": [
+    18,
+    999
+   ]
+  },
+  "button": {
+   "at": [
+    0.0055,
+    1.083
+   ],
+   "radius": 0.0085,
+   "face": [
+    168,
+    170,
+    176
+   ],
+   "light": [
+    214,
+    216,
+    222
+   ],
+   "rim": [
+    28,
+    30,
+    40
+   ]
+  },
+  "redraw": {
+   "words": "a tight sleeveless black top with a high rolled neck and dark blue jeans with a waistband, belt loops, front pockets and one metal button",
+   "broken": "soft dark smudges on the neck of the top and across the upper chest, a ragged edge along the armholes, a waistband with uneven width and torn belt loops, shadows with ragged borders",
+   "extra": "The arms, shoulders, hands, neck and head are bare skin: leave them exactly as they are. "
+  }
+ },
+ "hardsuit": {
+  "ramps": {
+   "skin": {
+    "steps": [
+     [
+      0,
+      [
+       92,
+       48,
+       44
+      ]
+     ],
+     [
+      40,
+      [
+       222,
+       146,
+       124
+      ]
+     ],
+     [
+      66,
+      [
+       254,
+       192,
+       166
+      ]
+     ]
+    ],
+    "soft": 5
+   },
+   "dark": {
+    "steps": [
+     [
+      0,
+      [
+       12,
+       12,
+       16
+      ]
+     ],
+     [
+      7.5,
+      [
+       24,
+       24,
+       30
+      ]
+     ],
+     [
+      14.5,
+      [
+       38,
+       38,
+       45
+      ]
+     ],
+     [
+      27,
+      [
+       78,
+       80,
+       90
+      ]
+     ],
+     [
+      37,
+      [
+       116,
+       118,
+       129
+      ]
+     ],
+     [
+      57,
+      [
+       164,
+       167,
+       178
+      ]
+     ]
+    ],
+    "soft": 2.4
+   }
+  },
+  "materials": [
+   {
+    "ramp": "skin",
+    "chroma": [
+     18,
+     999
+    ],
+    "hue": [
+     15,
+     85
+    ],
+    "light": [
+     38,
+     999
+    ],
+    "height": [
+     [
+      1.5,
+      9
+     ]
+    ],
+    "open": 2
+   },
+   {
+    "ramp": "dark",
+    "chroma": [
+     -1,
+     9
+    ],
+    "light": [
+     29,
+     999
+    ],
+    "height": [
+     [
+      -1,
+      1.6
+     ]
+    ],
+    "open": 2
+   },
+   {
+    "ramp": "dark",
+    "chroma": [
+     -1,
+     9
+    ],
+    "light": [
+     -1,
+     27.001
+    ],
+    "height": [
+     [
+      -1,
+      1.6
+     ]
+    ],
+    "open": 3,
+    "rest": true
+   },
+   {
+    "ramp": null,
+    "chroma": [
+     42,
+     999
+    ],
+    "hue": [
+     40,
+     80
+    ],
+    "light": [
+     32,
+     999
+    ],
+    "height": [
+     [
+      -1,
+      1.5
+     ]
+    ]
+   },
+   {
+    "ramp": null,
+    "chroma": [
+     11,
+     999
+    ],
+    "hue": [
+     -150,
+     -55
+    ],
+    "light": [
+     18,
+     999
+    ],
+    "open": 1
+   }
+  ],
+  "accents": {
+   "orange": {
+    "color": [
+     255,
+     128,
+     28
+    ],
+    "axis": [
+     0.55,
+     0.83
+    ],
+    "full": 62,
+    "min_light": 22
+   },
+   "blue": {
+    "color": [
+     70,
+     150,
+     205
+    ],
+    "axis": [
+     -0.35,
+     -0.93
+    ],
+    "full": 24,
+    "roughness": 90
+   }
+  },
+  "side_weight": 0.6,
+  "roughness": {
+   "skin": 225,
+   "dark": 190
+  },
+  "gloss": {
+   "ramp": "dark",
+   "above_light": 27,
+   "roughness": 140
+  },
+  "collar": {
+   "ramp": "dark",
+   "above": 1.548,
+   "within": 0.1
+  },
+  "hands": {
+   "ramp": "dark",
+   "from": 0.705
+  },
+  "arm_plain": {
+   "above": 1.38,
+   "steep": 0.45,
+   "bands": [
+    [
+     0.13,
+     0.325,
+     27,
+     45
+    ],
+    [
+     0.325,
+     0.638,
+     -1,
+     20
+    ],
+    [
+     0.638,
+     0.692,
+     7,
+     45
+    ]
+   ]
+  },
+  "unseen": [
+   [
+    27,
+    999,
+    45
+   ],
+   [
+    14,
+    27,
+    20
+   ]
+  ],
+  "inner_leg": {
+   "ramp": "dark",
+   "below": 0.86,
+   "except": [
+    0.41,
+    0.62
+   ],
+   "light": [
+    11,
+    20
+   ]
+  },
+  "marks": {
+   "mirror": "left",
+   "counts": {
+    "orange": 0.22
+   },
+   "halo": 0.003,
+   "clear": {
+    "orange": [
+     [
+      0,
+      0.72,
+      0.2,
+      1.6
+     ]
+    ],
+    "blue": [
+     [
+      0,
+      0.72,
+      0.4,
+      1.62
+     ]
+    ]
+   },
+   "stripes": [
+    {
+     "accent": "orange",
+     "on": [
+      "torso"
+     ],
+     "width": 0.007,
+     "points": [
+      [
+       "front",
+       0.087,
+       1.538
+      ],
+      [
+       "front",
+       0.092,
+       1.524
+      ],
+      [
+       "front",
+       0.1,
+       1.51
+      ],
+      [
+       "front",
+       0.118,
+       1.5045
+      ],
+      [
+       "front",
+       0.143,
+       1.496
+      ]
+     ]
+    },
+    {
+     "accent": "orange",
+     "on": [
+      "torso"
+     ],
+     "width": 0.0078,
+     "points": [
+      [
+       "front",
+       0.098,
+       1.479
+      ],
+      [
+       "front",
+       0.11,
+       1.474
+      ],
+      [
+       "front",
+       0.124,
+       1.463
+      ],
+      [
+       "front",
+       0.14,
+       1.444
+      ],
+      [
+       "front",
+       0.153,
+       1.425
+      ],
+      [
+       "front",
+       0.166,
+       1.406
+      ],
+      [
+       "front",
+       0.176,
+       1.386
+      ]
+     ]
+    },
+    {
+     "accent": "orange",
+     "on": [
+      "torso"
+     ],
+     "width": 0.0078,
+     "points": [
+      [
+       "front",
+       0.119,
+       1.316
+      ],
+      [
+       "front",
+       0.118,
+       1.292
+      ],
+      [
+       "front",
+       0.108,
+       1.268
+      ],
+      [
+       "front",
+       0.098,
+       1.25
+      ],
+      [
+       "front",
+       0.099,
+       1.243
+      ],
+      [
+       "front",
+       0.107,
+       1.228
+      ],
+      [
+       "front",
+       0.1065,
+       1.215
+      ],
+      [
+       "front",
+       0.102,
+       1.17
+      ],
+      [
+       "front",
+       0.1,
+       1.13
+      ],
+      [
+       "front",
+       0.103,
+       1.112
+      ]
+     ]
+    },
+    {
+     "accent": "orange",
+     "on": [
+      "torso"
+     ],
+     "width": 0.0078,
+     "points": [
+      [
+       "back",
+       0.119,
+       1.3
+      ],
+      [
+       "back",
+       0.106,
+       1.258
+      ],
+      [
+       "back",
+       0.092,
+       1.225
+      ],
+      [
+       "back",
+       0.0825,
+       1.2
+      ],
+      [
+       "back",
+       0.081,
+       1.176
+      ],
+      [
+       "back",
+       0.086,
+       1.15
+      ],
+      [
+       "back",
+       0.097,
+       1.112
+      ]
+     ]
+    },
+    {
+     "accent": "orange",
+     "on": [
+      "torso",
+      "leg"
+     ],
+     "width": 0.0085,
+     "points": [
+      [
+       "front",
+       0.125,
+       1.034
+      ],
+      [
+       "front",
+       0.134,
+       0.99
+      ],
+      [
+       "front",
+       0.143,
+       0.945
+      ],
+      [
+       "front",
+       0.1475,
+       0.905
+      ],
+      [
+       "front",
+       0.1475,
+       0.875
+      ],
+      [
+       "front",
+       0.139,
+       0.845
+      ],
+      [
+       "front",
+       0.117,
+       0.805
+      ],
+      [
+       "front",
+       0.095,
+       0.76
+      ],
+      [
+       "front",
+       0.075,
+       0.712
+      ],
+      [
+       "front",
+       0.062,
+       0.675
+      ],
+      [
+       "front",
+       0.057,
+       0.66
+      ]
+     ]
+    },
+    {
+     "accent": "orange",
+     "on": [
+      "torso",
+      "leg"
+     ],
+     "width": 0.0085,
+     "points": [
+      [
+       "back",
+       0.126,
+       1.04
+      ],
+      [
+       "back",
+       0.136,
+       0.99
+      ],
+      [
+       "back",
+       0.146,
+       0.945
+      ],
+      [
+       "back",
+       0.1485,
+       0.905
+      ],
+      [
+       "back",
+       0.1455,
+       0.875
+      ],
+      [
+       "back",
+       0.134,
+       0.845
+      ],
+      [
+       "back",
+       0.112,
+       0.8
+      ],
+      [
+       "back",
+       0.088,
+       0.75
+      ],
+      [
+       "back",
+       0.066,
+       0.7
+      ],
+      [
+       "back",
+       0.055,
+       0.665
+      ]
+     ]
+    },
+    {
+     "accent": "orange",
+     "on": [
+      "leg"
+     ],
+     "width": 0.0085,
+     "points": [
+      [
+       "side",
+       -0.044,
+       0.852
+      ],
+      [
+       "side",
+       -0.034,
+       0.83
+      ],
+      [
+       "side",
+       0.0,
+       0.775
+      ],
+      [
+       "side",
+       0.02,
+       0.735
+      ],
+      [
+       "side",
+       0.0275,
+       0.705
+      ],
+      [
+       "side",
+       0.0265,
+       0.675
+      ],
+      [
+       "side",
+       0.0205,
+       0.645
+      ],
+      [
+       "side",
+       0.013,
+       0.612
+      ]
+     ]
+    },
+    {
+     "accent": "orange",
+     "on": [
+      "leg"
+     ],
+     "width": 0.0085,
+     "points": [
+      [
+       "side",
+       -0.023,
+       0.534
+      ],
+      [
+       "side",
+       -0.038,
+       0.495
+      ],
+      [
+       "side",
+       -0.052,
+       0.455
+      ],
+      [
+       "side",
+       -0.053,
+       0.44
+      ],
+      [
+       "side",
+       -0.04,
+       0.42
+      ],
+      [
+       "side",
+       -0.026,
+       0.402
+      ],
+      [
+       "side",
+       -0.0225,
+       0.385
+      ],
+      [
+       "side",
+       -0.023,
+       0.35
+      ],
+      [
+       "side",
+       -0.028,
+       0.3
+      ],
+      [
+       "side",
+       -0.032,
+       0.246
+      ]
+     ]
+    },
+    {
+     "accent": "orange",
+     "on": [
+      "arm"
+     ],
+     "width": 0.0068,
+     "points": [
+      [
+       "front",
+       0.372,
+       1.4765
+      ],
+      [
+       "front",
+       0.4,
+       1.475
+      ],
+      [
+       "front",
+       0.418,
+       1.467
+      ],
+      [
+       "front",
+       0.44,
+       1.456
+      ],
+      [
+       "front",
+       0.462,
+       1.4475
+      ],
+      [
+       "front",
+       0.52,
+       1.4445
+      ],
+      [
+       "front",
+       0.58,
+       1.44
+      ],
+      [
+       "front",
+       0.636,
+       1.4365
+      ]
+     ]
+    },
+    {
+     "accent": "orange",
+     "on": [
+      "arm"
+     ],
+     "width": 0.0068,
+     "points": [
+      [
+       "back",
+       0.404,
+       1.471
+      ],
+      [
+       "back",
+       0.425,
+       1.459
+      ],
+      [
+       "back",
+       0.455,
+       1.445
+      ],
+      [
+       "back",
+       0.48,
+       1.4375
+      ],
+      [
+       "back",
+       0.51,
+       1.439
+      ],
+      [
+       "back",
+       0.55,
+       1.4415
+      ],
+      [
+       "back",
+       0.6,
+       1.4375
+      ],
+      [
+       "back",
+       0.636,
+       1.4345
+      ]
+     ]
+    }
+   ],
+   "lamps": [
+    {
+     "accent": "blue",
+     "view": "front",
+     "on": [
+      "torso",
+      "arm"
+     ],
+     "shape": [
+      [
+       0.188,
+       1.4625
+      ],
+      [
+       0.197,
+       1.4695
+      ],
+      [
+       0.211,
+       1.4715
+      ],
+      [
+       0.225,
+       1.4655
+      ],
+      [
+       0.205,
+       1.4635
+      ]
+     ]
+    },
+    {
+     "accent": "blue",
+     "view": "front",
+     "on": [
+      "torso",
+      "arm"
+     ],
+     "shape": [
+      [
+       0.2215,
+       1.505
+      ],
+      [
+       0.2365,
+       1.473
+      ],
+      [
+       0.248,
+       1.4735
+      ],
+      [
+       0.262,
+       1.486
+      ]
+     ]
+    },
+    {
+     "accent": "blue",
+     "view": "front",
+     "on": [
+      "torso",
+      "arm"
+     ],
+     "shape": [
+      [
+       0.246,
+       1.4685
+      ],
+      [
+       0.262,
+       1.4685
+      ],
+      [
+       0.292,
+       1.456
+      ],
+      [
+       0.284,
+       1.4535
+      ],
+      [
+       0.262,
+       1.4605
+      ]
+     ]
+    },
+    {
+     "accent": "blue",
+     "view": "back",
+     "on": [
+      "torso",
+      "arm"
+     ],
+     "shape": [
+      [
+       0.2305,
+       1.499
+      ],
+      [
+       0.2325,
+       1.464
+      ],
+      [
+       0.26,
+       1.473
+      ]
+     ]
+    },
+    {
+     "accent": "blue",
+     "view": "back",
+     "on": [
+      "torso",
+      "arm"
+     ],
+     "shape": [
+      [
+       0.186,
+       1.465
+      ],
+      [
+       0.198,
+       1.4745
+      ],
+      [
+       0.208,
+       1.473
+      ],
+      [
+       0.226,
+       1.46
+      ],
+      [
+       0.204,
+       1.4555
+      ],
+      [
+       0.187,
+       1.458
+      ]
+     ]
+    },
+    {
+     "accent": "blue",
+     "view": "back",
+     "on": [
+      "torso",
+      "arm"
+     ],
+     "shape": [
+      [
+       0.288,
+       1.4545
+      ],
+      [
+       0.28,
+       1.461
+      ],
+      [
+       0.25,
+       1.4675
+      ],
+      [
+       0.244,
+       1.464
+      ],
+      [
+       0.262,
+       1.458
+      ]
+     ]
+    },
+    {
+     "accent": "blue",
+     "view": "front",
+     "on": [
+      "torso"
+     ],
+     "shape": [
+      [
+       0.03,
+       1.466
+      ],
+      [
+       0.056,
+       1.4765
+      ],
+      [
+       0.056,
+       1.469
+      ],
+      [
+       0.034,
+       1.459
+      ]
+     ]
+    },
+    {
+     "accent": "blue",
+     "view": "front",
+     "on": [
+      "torso"
+     ],
+     "shape": [
+      [
+       0,
+       1.5075
+      ],
+      [
+       0.01,
+       1.506
+      ],
+      [
+       0.0175,
+       1.499
+      ],
+      [
+       0.0175,
+       1.495
+      ],
+      [
+       0,
+       1.497
+      ]
+     ]
+    },
+    {
+     "accent": "blue",
+     "view": "back",
+     "on": [
+      "torso"
+     ],
+     "shape": [
+      [
+       0.102,
+       1.473
+      ],
+      [
+       0.075,
+       1.488
+      ],
+      [
+       0.067,
+       1.482
+      ],
+      [
+       0.092,
+       1.465
+      ]
+     ]
+    },
+    {
+     "accent": "blue",
+     "view": "back",
+     "on": [
+      "torso"
+     ],
+     "shape": [
+      [
+       0.024,
+       1.577
+      ],
+      [
+       0.03,
+       1.577
+      ],
+      [
+       0.03,
+       1.543
+      ],
+      [
+       0.024,
+       1.543
+      ]
+     ]
+    },
+    {
+     "accent": "blue",
+     "view": "back",
+     "on": [
+      "torso"
+     ],
+     "shape": [
+      [
+       0,
+       1.578
+      ],
+      [
+       0.0033,
+       1.578
+      ],
+      [
+       0.0033,
+       1.541
+      ],
+      [
+       0,
+       1.541
+      ]
+     ]
+    },
+    {
+     "accent": "blue",
+     "view": "top",
+     "on": [
+      "arm",
+      "hand"
+     ],
+     "shape": [
+      [
+       -0.037,
+       0.65
+      ],
+      [
+       -0.063,
+       0.65
+      ],
+      [
+       -0.063,
+       0.675
+      ],
+      [
+       -0.037,
+       0.675
+      ]
+     ]
+    },
+    {
+     "accent": "blue",
+     "view": "side",
+     "on": [
+      "leg"
+     ],
+     "disc": [
+      -0.007,
+      0.562,
+      0.0145
+     ],
+     "rims": [
+      [
+       0.0095,
+       45.0
+      ],
+      [
+       0.012,
+       5.0
+      ]
+     ]
+    },
+    {
+     "accent": "blue",
+     "view": "inner",
+     "on": [
+      "leg"
+     ],
+     "disc": [
+      -0.007,
+      0.55,
+      0.013
+     ],
+     "rims": [
+      [
+       0.0075,
+       45.0
+      ],
+      [
+       0.01,
+       5.0
+      ]
+     ]
+    }
+   ]
+  },
+  "redraw": {
+   "words": "a black skin-tight pilot suit with grey armour plates on shoulders, upper back, collar and hips, thin orange lines and small light blue lamps",
+   "broken": "ragged and torn borders of the grey armour plates, broken edges of the blue lamps, orange lines of uneven width, black smudges, shadows with ragged borders"
+  }
+ },
+ "uniform": {
+  "ramps": {
+   "skin": {
+    "steps": [
+     [
+      0,
+      [
+       92,
+       48,
+       44
+      ]
+     ],
+     [
+      40,
+      [
+       222,
+       146,
+       124
+      ]
+     ],
+     [
+      66,
+      [
+       254,
+       192,
+       166
+      ]
+     ]
+    ],
+    "soft": 5
+   },
+   "cloth": {
+    "steps": [
+     [
+      0,
+      [
+       13,
+       14,
+       10
+      ]
+     ],
+     [
+      9.5,
+      [
+       40,
+       42,
+       32
+      ]
+     ],
+     [
+      19.5,
+      [
+       62,
+       64,
+       49
+      ]
+     ]
+    ],
+    "soft": 2.2
+   },
+   "shirt": {
+    "steps": [
+     [
+      0,
+      [
+       60,
+       62,
+       72
+      ]
+     ],
+     [
+      45,
+      [
+       176,
+       180,
+       196
+      ]
+     ],
+     [
+      78,
+      [
+       234,
+       235,
+       238
+      ]
+     ]
+    ],
+    "soft": 5
+   },
+   "boots": {
+    "steps": [
+     [
+      0,
+      [
+       13,
+       13,
+       17
+      ]
+     ],
+     [
+      8,
+      [
+       26,
+       26,
+       33
+      ]
+     ],
+     [
+      16.5,
+      [
+       40,
+       41,
+       50
+      ]
+     ],
+     [
+      25,
+      [
+       62,
+       64,
+       76
+      ]
+     ]
+    ],
+    "soft": 2.4
+   }
+  },
+  "materials": [
+   {
+    "ramp": "skin",
+    "chroma": [
+     18,
+     999
+    ],
+    "hue": [
+     10,
+     74
+    ],
+    "light": [
+     36,
+     999
+    ],
+    "height": [
+     [
+      1.34,
+      9
+     ]
+    ],
+    "open": 2
+   },
+   {
+    "ramp": "shirt",
+    "chroma": [
+     -1,
+     9
+    ],
+    "light": [
+     48,
+     999
+    ],
+    "height": [
+     [
+      1.36,
+      1.62
+     ]
+    ],
+    "open": 1
+   },
+   {
+    "ramp": "cloth",
+    "chroma": [
+     -1,
+     999
+    ],
+    "light": [
+     -1,
+     34
+    ],
+    "height": [
+     [
+      0.235,
+      1.62
+     ]
+    ],
+    "open": 1
+   },
+   {
+    "ramp": "boots",
+    "chroma": [
+     -1,
+     14
+    ],
+    "light": [
+     -1,
+     60
+    ],
+    "height": [
+     [
+      -1,
+      0.225
+     ]
+    ],
+    "open": 1
+   },
+   {
+    "ramp": null,
+    "chroma": [
+     17,
+     999
+    ],
+    "hue": [
+     74,
+     100
+    ],
+    "light": [
+     30,
+     999
+    ],
+    "height": [
+     [
+      1.0,
+      1.55
+     ]
+    ]
+   }
+  ],
+  "accents": {
+   "gold": {
+    "color": [
+     178,
+     142,
+     78
+    ],
+    "axis": [
+     0.17,
+     0.985
+    ],
+    "full": 26,
+    "min_light": 40,
+    "roughness": 120
+   },
+   "gold_light": {
+    "color": [
+     232,
+     206,
+     140
+    ],
+    "axis": [
+     0,
+     0
+    ],
+    "full": 1,
+    "roughness": 110
+   }
+  },
+  "side_weight": 1.3,
+  "roughness": {
+   "skin": 225,
+   "cloth": 236,
+   "shirt": 232,
+   "tights": 200,
+   "boots": 190
+  },
+  "hands": {
+   "ramp": "skin",
+   "from": 0.683
+  },
+  "inner_leg": {
+   "ramp": "cloth",
+   "below": 0.86,
+   "light": [
+    14,
+    999
+   ]
+  },
+  "cuffs": {
+   "ramp": "shirt",
+   "x": [
+    0.6675,
+    0.683
+   ],
+   "light": 86,
+   "under": 58
+  },
+  "only_in": [
+   {
+    "ramp": "skin",
+    "boxes": [
+     [
+      0,
+      0.11,
+      1.44,
+      1.7
+     ]
+    ],
+    "but": false,
+    "else": "shirt",
+    "light": 86,
+    "under": 58
+   },
+   {
+    "ramp": "skin",
+    "boxes": [
+     [
+      0.683,
+      9,
+      1.2,
+      1.7
+     ]
+    ],
+    "but": true,
+    "else": "cloth"
+   },
+   {
+    "ramp": "shirt",
+    "boxes": [
+     [
+      0,
+      0.1,
+      1.38,
+      1.7
+     ],
+     [
+      0.6675,
+      0.683,
+      1.2,
+      1.7
+     ]
+    ],
+    "but": true,
+    "else": "cloth"
+   }
+  ],
+  "marks": {
+   "counts": {
+    "gold": 0.35
+   },
+   "halo": 0.003,
+   "clear": {
+    "gold": [
+     [
+      0,
+      0.7,
+      0,
+      1.6
+     ]
+    ]
+   },
+   "stripes": [
+    {
+     "accent": "gold",
+     "on": [
+      "torso",
+      "arm"
+     ],
+     "width": 0.0052,
+     "points": [
+      [
+       "top",
+       -0.033,
+       0.209
+      ],
+      [
+       "top",
+       -0.033,
+       0.11399999999999999
+      ],
+      [
+       "top",
+       -0.039,
+       0.107
+      ],
+      [
+       "top",
+       -0.0515,
+       0.104
+      ],
+      [
+       "top",
+       -0.063,
+       0.107
+      ],
+      [
+       "top",
+       -0.069,
+       0.11399999999999999
+      ],
+      [
+       "top",
+       -0.069,
+       0.209
+      ]
+     ],
+     "beside": 4.0
+    }
+   ],
+   "lamps": [
+    {
+     "accent": "gold",
+     "view": "front",
+     "on": [
+      "torso"
+     ],
+     "rims": [
+      [
+       0.0016,
+       3.0
+      ]
+     ],
+     "disc": [
+      0,
+      1.311,
+      0.0098
+     ]
+    },
+    {
+     "accent": "gold_light",
+     "view": "front",
+     "on": [
+      "torso"
+     ],
+     "rims": [],
+     "disc": [
+      0,
+      1.313156,
+      0.004116
+     ]
+    },
+    {
+     "accent": "gold",
+     "view": "front",
+     "on": [
+      "torso"
+     ],
+     "rims": [
+      [
+       0.0016,
+       3.0
+      ]
+     ],
+     "disc": [
+      0,
+      1.231,
+      0.0098
+     ]
+    },
+    {
+     "accent": "gold_light",
+     "view": "front",
+     "on": [
+      "torso"
+     ],
+     "rims": [],
+     "disc": [
+      0,
+      1.2331560000000001,
+      0.004116
+     ]
+    },
+    {
+     "accent": "gold",
+     "view": "front",
+     "on": [
+      "torso"
+     ],
+     "rims": [
+      [
+       0.0016,
+       3.0
+      ]
+     ],
+     "disc": [
+      0,
+      1.151,
+      0.0098
+     ]
+    },
+    {
+     "accent": "gold_light",
+     "view": "front",
+     "on": [
+      "torso"
+     ],
+     "rims": [],
+     "disc": [
+      0,
+      1.153156,
+      0.004116
+     ]
+    },
+    {
+     "accent": "gold",
+     "view": "front",
+     "on": [
+      "torso"
+     ],
+     "rims": [
+      [
+       0.0016,
+       3.0
+      ]
+     ],
+     "disc": [
+      0,
+      1.072,
+      0.0098
+     ]
+    },
+    {
+     "accent": "gold_light",
+     "view": "front",
+     "on": [
+      "torso"
+     ],
+     "rims": [],
+     "disc": [
+      0,
+      1.074156,
+      0.004116
+     ]
+    },
+    {
+     "accent": "gold",
+     "view": "back",
+     "on": [
+      "arm"
+     ],
+     "rims": [
+      [
+       0.0016,
+       3.0
+      ]
+     ],
+     "disc": [
+      0.645,
+      1.424,
+      0.0068
+     ]
+    },
+    {
+     "accent": "gold_light",
+     "view": "back",
+     "on": [
+      "arm"
+     ],
+     "rims": [],
+     "disc": [
+      0.64364,
+      1.4257,
+      0.0028559999999999996
+     ]
+    },
+    {
+     "accent": "gold",
+     "view": "back",
+     "on": [
+      "arm"
+     ],
+     "rims": [
+      [
+       0.0016,
+       3.0
+      ]
+     ],
+     "disc": [
+      0.616,
+      1.424,
+      0.0068
+     ]
+    },
+    {
+     "accent": "gold_light",
+     "view": "back",
+     "on": [
+      "arm"
+     ],
+     "rims": [],
+     "disc": [
+      0.61464,
+      1.4257,
+      0.0028559999999999996
+     ]
+    },
+    {
+     "accent": "gold",
+     "view": "top",
+     "on": [
+      "torso",
+      "arm"
+     ],
+     "rims": [
+      [
+       0.0016,
+       3.0
+      ]
+     ],
+     "disc": [
+      -0.0515,
+      0.1155,
+      0.009
+     ]
+    },
+    {
+     "accent": "gold_light",
+     "view": "top",
+     "on": [
+      "torso",
+      "arm"
+     ],
+     "rims": [],
+     "disc": [
+      -0.0533,
+      0.11775000000000001,
+      0.0037799999999999995
+     ]
+    },
+    {
+     "accent": "gold",
+     "view": "top",
+     "on": [
+      "torso",
+      "arm"
+     ],
+     "rims": [
+      [
+       0.0016,
+       3.0
+      ]
+     ],
+     "shape": [
+      [
+       -0.041,
+       0.178
+      ],
+      [
+       -0.041,
+       0.184
+      ],
+      [
+       -0.061000000000000006,
+       0.184
+      ],
+      [
+       -0.061000000000000006,
+       0.178
+      ]
+     ]
+    },
+    {
+     "accent": "gold",
+     "view": "top",
+     "on": [
+      "torso",
+      "arm"
+     ],
+     "rims": [
+      [
+       0.0016,
+       3.0
+      ]
+     ],
+     "shape": [
+      [
+       -0.041,
+       0.188
+      ],
+      [
+       -0.041,
+       0.194
+      ],
+      [
+       -0.061000000000000006,
+       0.194
+      ],
+      [
+       -0.061000000000000006,
+       0.188
+      ]
+     ]
+    },
+    {
+     "accent": "gold",
+     "view": "top",
+     "on": [
+      "torso",
+      "arm"
+     ],
+     "rims": [
+      [
+       0.0016,
+       3.0
+      ]
+     ],
+     "shape": [
+      [
+       -0.041,
+       0.198
+      ],
+      [
+       -0.041,
+       0.20400000000000001
+      ],
+      [
+       -0.061000000000000006,
+       0.20400000000000001
+      ],
+      [
+       -0.061000000000000006,
+       0.198
+      ]
+     ]
+    },
+    {
+     "accent": "gold",
+     "view": "front",
+     "on": [
+      "torso"
+     ],
+     "rims": [
+      [
+       0.0016,
+       3.0
+      ]
+     ],
+     "shape": [
+      [
+       0.08,
+       1.502
+      ],
+      [
+       0.0855,
+       1.502
+      ],
+      [
+       0.094,
+       1.4835
+      ],
+      [
+       0.0885,
+       1.4835
+      ]
+     ]
+    },
+    {
+     "accent": "gold",
+     "view": "front",
+     "on": [
+      "torso"
+     ],
+     "rims": [
+      [
+       0.0016,
+       3.0
+      ]
+     ],
+     "shape": [
+      [
+       0.0975,
+       1.503
+      ],
+      [
+       0.102,
+       1.503
+      ],
+      [
+       0.107,
+       1.485
+      ],
+      [
+       0.102,
+       1.485
+      ]
+     ]
+    },
+    {
+     "accent": "gold",
+     "view": "front",
+     "on": [
+      "torso"
+     ],
+     "rims": [
+      [
+       0.0016,
+       3.0
+      ]
+     ],
+     "shape": [
+      [
+       0.084,
+       1.4845
+      ],
+      [
+       0.111,
+       1.4865
+      ],
+      [
+       0.111,
+       1.481
+      ],
+      [
+       0.084,
+       1.479
+      ]
+     ]
+    }
+   ]
+  },
+  "patches": [
+   {
+    "view": "front",
+    "box": [
+     0.074,
+     0.138,
+     1.38,
+     1.4
+    ],
+    "edge": 0.0011,
+    "dark": [
+     20,
+     20,
+     22
+    ],
+    "rows": [
+     [
+      [
+       [
+        3,
+        [
+         38,
+         52,
+         98
+        ]
+       ],
+       [
+        1,
+        [
+         226,
+         228,
+         232
+        ]
+       ],
+       [
+        3,
+        [
+         38,
+         52,
+         98
+        ]
+       ]
+      ],
+      [
+       [
+        2,
+        [
+         92,
+         140,
+         196
+        ]
+       ],
+       [
+        2,
+        [
+         226,
+         228,
+         232
+        ]
+       ],
+       [
+        2,
+        [
+         92,
+         140,
+         196
+        ]
+       ]
+      ],
+      [
+       [
+        1,
+        [
+         188,
+         160,
+         118
+        ]
+       ],
+       [
+        4,
+        [
+         158,
+         44,
+         46
+        ]
+       ],
+       [
+        1,
+        [
+         188,
+         160,
+         118
+        ]
+       ]
+      ],
+      [
+       [
+        2,
+        [
+         214,
+         112,
+         62
+        ]
+       ],
+       [
+        1,
+        [
+         226,
+         228,
+         232
+        ]
+       ],
+       [
+        2,
+        [
+         214,
+         112,
+         62
+        ]
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        2,
+        [
+         158,
+         44,
+         46
+        ]
+       ],
+       [
+        1,
+        [
+         38,
+         52,
+         98
+        ]
+       ],
+       [
+        2,
+        [
+         158,
+         44,
+         46
+        ]
+       ]
+      ],
+      [
+       [
+        3,
+        [
+         92,
+         140,
+         196
+        ]
+       ],
+       [
+        1,
+        [
+         206,
+         176,
+         82
+        ]
+       ],
+       [
+        3,
+        [
+         92,
+         140,
+         196
+        ]
+       ]
+      ],
+      [
+       [
+        1,
+        [
+         158,
+         44,
+         46
+        ]
+       ],
+       [
+        1,
+        [
+         226,
+         228,
+         232
+        ]
+       ],
+       [
+        2,
+        [
+         158,
+         44,
+         46
+        ]
+       ],
+       [
+        1,
+        [
+         226,
+         228,
+         232
+        ]
+       ],
+       [
+        1,
+        [
+         158,
+         44,
+         46
+        ]
+       ]
+      ],
+      [
+       [
+        2,
+        [
+         82,
+         106,
+         62
+        ]
+       ],
+       [
+        2,
+        [
+         206,
+         176,
+         82
+        ]
+       ],
+       [
+        2,
+        [
+         82,
+         106,
+         62
+        ]
+       ]
+      ]
+     ]
+    ]
+   }
+  ],
+  "redraw": {
+   "words": "a dark olive military dress jacket with lapels, a white shirt, a dark olive tie, round gold buttons, two rows of coloured medal ribbons and flat shoulder boards",
+   "broken": "the face of the shoulder boards is crumpled, their gold border is wavy and torn, the gold pins on the lapels are bent, black smudges lie on the chest and at the armholes, the edge of the white shirt collar is ragged and doubled, some shadows have ragged borders",
+   "extra": "Each shoulder board is one flat dark olive strap from the collar to the armhole, with rounded inner end, an even gold border line, one small round gold button near the collar and three short straight gold bars across it near the arm. Each lapel carries one pin: two short straight upright gold bars on a thin gold foot. The ribbons are straight rows of small upright coloured stripes. The shirt collar ends in one clean fold.",
+   "front_first": 0.125, "front_boxes": [[0.1, 1.367, 0.1665, 1.405]],
+   "shirt": {
+    "from": 1.5,
+    "half": 0.03,
+    "knot": 1.5208,
+    "top": 1.5262,
+    "colour": [
+     212,
+     214,
+     224
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,228 @@
+{
+ "height": 1.838,
+ "original": "male_casual_rigged",
+ "hair": {"styles": ["cap", "crewcut", "medium", "messy", "receding", "sidepart", "slickback", "spiky"], "cap": "cap"},
+ "head_from": "base",
+ "jackets": ["bomber", "maverick", "varsity", "circuit", "rescue", "puffa", "sherpa"],
+ "neck_cut": 1.556,
+ "finger_length": 0.112,
+ "arm_starts": {
+  "top": 0.24,
+  "armpit": 0.205,
+  "width": [
+   0.07,
+   0.13
+  ]
+ },
+ "shoulder": {
+  "melt": 0.03,
+  "round": 0.05,
+  "ball": [
+   0.048,
+   0.048,
+   0.048
+  ],
+  "reach": [
+   0.152,
+   0.215
+  ],
+  "inner": [
+   0.085,
+   0.135
+  ],
+  "rounds": 14
+ },
+ "arms_out": {
+  "upperarm": 6,
+  "lowerarm": 9,
+  "hand": 9
+ },
+ "joints": {
+  "shoulder_x": 0.18,
+  "elbow_x": 0.445,
+  "wrist_x": 0.68,
+  "hip_y": 0.955,
+  "hip_x": 0.092,
+  "knee_y": 0.512,
+  "ankle_y": 0.112,
+  "ball_y": 0.03,
+  "ball_z": 0.04,
+  "toe_z": 0.1,
+  "clavicle": [
+   0.02,
+   1.465,
+   0.03
+  ],
+  "pelvis_y": 0.917,
+  "spine_y": [
+   1.07,
+   1.19,
+   1.32
+  ],
+  "neck_y": 1.52,
+  "head_y": 1.602
+ },
+ "face": {
+  "y": [
+   1.556,
+   1.775
+  ],
+  "z_min": 0.012
+ },
+ "hat": {
+  "rim_y": 1.7,
+  "brow_y": 1.765,
+  "ease": 1.05,
+  "forward": 0.008,
+  "like": "m_"
+ },
+ "a_pose": {
+  "x": 0.2,
+  "y": 1.403,
+  "slope": 0.423,
+  "z": -0.012,
+  "shoulder_forward": 0.5,
+  "shoulder_drop": 0.5,
+  "drop_undone": 0.5
+ },
+ "neck": {
+  "crease": [
+   1.52,
+   1.62
+  ],
+  "body_below": 1.615,
+  "fit_from": 1.625,
+  "fit_to": 1.583,
+  "centre_z": -0.03,
+  "head_from": 1.566
+ },
+ "shoulder_read_at": {
+  "height": 0.24,
+  "depth": 0.26
+ },
+ "outfits": {
+  "base": {
+   "mesh": "base",
+   "head_dz": 0,
+   "neck_fit": [
+    1,
+    1
+   ],
+   "waist": 1.085,
+   "boot_top": 0.13
+  },
+  "casual": {
+   "mesh": "casual",
+   "game": {
+    "bald": "male_casual_rigged",
+    "prefixes": [
+     "m_"
+    ],
+    "jackets": [
+     "m_"
+    ],
+    "studio_holds": false
+   },
+   "head_dz": -0.007,
+   "neck_fit": [
+    1.0,
+    0.92
+   ],
+   "waist": 1.085,
+   "armpit_light": {"lift": 45, "near": 0.09, "far": 0.14, "below": 0.075},
+   "armpit": {"lift": 40, "near": 0.055, "far": 0.10, "below": 0.075, "steps": 20, "weight_steps": 8, "most": 0.008, "shirt": 0.35},
+   "boot_top": 0.245
+  },
+  "hardsuit": {
+   "mesh": "hardsuit",
+   "game": {
+    "bald": "male_hardsuit_rigged",
+    "prefixes": [
+     "mhs_"
+    ],
+    "studio_holds": false
+   },
+   "head_dz": -0.012,
+   "neck_fit": [
+    1.0,
+    0.92
+   ],
+   "waist": 1.085,
+   "boot_top": 0.235,
+   "hard_edge": 45,
+   "a_pose": {
+    "shoulder_drop": 0.75,
+    "drop_undone": 0.8
+   },
+   "arms_out": {
+    "upperarm": 9,
+    "lowerarm": 12,
+    "hand": 12
+   }
+  },
+  "uniform": {
+   "iron": [{"at": [0.104, 1.5], "size": [0.034, 0.034], "both": true}, {"at": [0.12, 1.405], "size": [0.06, 0.046]}],
+   "mesh": "uniform",
+   "a_pose": {"shoulder_drop": 0.0, "drop_undone": 0.0},
+   "shoulder": {"ball": [0.034, 0.034, 0.034], "pad": {"from": [0.105, 1.514, -0.052], "to": [0.212, 1.482, -0.062], "r": 0.027, "flat": 1.5, "fall": [[0.246, 1.462], [0.3, 1.315]], "melt": 0.045, "soft": 0.04}},
+   "game": {
+    "bald": "male_uniform_rigged",
+    "prefixes": [
+     "mu_"
+    ],
+    "studio_holds": false
+   },
+   "head_dz": -0.01,
+   "neck_fit": [
+    1.0,
+    0.92
+   ],
+   "waist": 0.915,
+   "boot_top": 0.245,
+   "sleeve_head": [
+    0.188,
+    0.335
+   ]
+  },
+  "undersuit": {
+   "like": "hardsuit",
+   "game": {
+    "prefixes": [
+     "msm_"
+    ],
+    "jackets": [
+     "msm_"
+    ]
+   },
+   "under_jacket": {
+    "slim": "casual",
+    "above": [
+     1.03,
+     1.07
+    ],
+    "cuff": [
+     0.59,
+     0.615
+    ],
+    "collar": [
+     1.478,
+     1.5
+    ],
+    "gap": 0.002
+   },
+   "a_pose": {
+    "shoulder_drop": 0.5,
+    "drop_undone": 0.5
+   },
+   "arms_out": {
+    "upperarm": 7,
+    "lowerarm": 10,
+    "hand": 10
+   }
+  }
+ },
+ "finger_webs": [
+  0.76,
+  0.85
+ ]
+}

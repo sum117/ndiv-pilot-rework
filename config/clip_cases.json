@@ -1,0 +1,55 @@
+{
+ "idle life": [
+  {"id": "idle", "kind": "state", "name": "UAL1 Idle_Loop", "use": "standing about, base of every one-armed clip, on foot beside the machine"},
+  {"id": "idle_talking", "kind": "state", "talk": true, "name": "UAL1 Idle_Talking_Loop", "use": "talking on her feet; loitering, a word with the captain, waiting at pool, the classroom, the funeral's speaker"},
+  {"id": "phone", "kind": "clip", "clip": "ual2/Idle_TalkingPhone", "name": "UAL2 Idle_TalkingPhone_Loop", "use": "loitering, on the phone"},
+  {"id": "rail", "kind": "clip", "clip": "ual2/Idle_Rail", "name": "UAL2 Idle_Rail_Loop", "use": "loitering, waiting at pool (no rail is there)"},
+  {"id": "rail_call", "kind": "clip", "clip": "ual2/Idle_Rail_Call", "name": "UAL2 Idle_Rail_Call", "use": "loitering (no rail is there)"},
+  {"id": "fold_arms", "kind": "clip", "clip": "ual2/Idle_FoldArms", "name": "UAL2 Idle_FoldArms_Loop", "use": "loitering, Lt. Yashiro in her classroom"}
+ ],
+ "movement": [
+  {"id": "walk", "kind": "state", "move": 0.55, "name": "UAL1 Walk_Loop", "use": "walking in the base and in the field"},
+  {"id": "jog", "kind": "state", "move": 1.0, "name": "UAL1 Jog_Fwd_Loop", "use": "running in the field, other players' older runs"},
+  {"id": "sprint", "kind": "dance", "clip": "sprint", "name": "dance/sprint.json", "use": "Shift in the base"}
+ ],
+ "sitting": [
+  {"id": "sit", "kind": "state", "sit": true, "name": "UAL1 Sitting_Idle_Loop (the base: eased, slowed)", "use": "every chair, bed, bench and tub"},
+  {"id": "sit_talking", "kind": "state", "sit": true, "talk": true, "name": "UAL1 Sitting_Talking_Loop", "use": "spoken to while seated"},
+  {"id": "sit_field", "kind": "clip", "clip": "Sitting_Idle", "sit": true, "name": "UAL1 Sitting_Idle_Loop (the field: as it is)", "use": "soldier camera, other players on the deck"}
+ ],
+ "games and machines": [
+  {"id": "interact", "kind": "clip", "clip": "Interact", "name": "UAL1 Interact", "use": "vending machine, lockers, door keypad, arcade (looped 25 to 45 s)"},
+  {"id": "pickup", "kind": "clip", "clip": "PickUp_Table", "loop": false, "name": "UAL1 PickUp_Table", "use": "taking the drink out of the machine"},
+  {"id": "darts", "kind": "clip", "clip": "ual2/OverhandThrow", "loop": false, "name": "UAL2 OverhandThrow", "use": "darts, one throw"},
+  {"id": "pool", "kind": "clip", "clip": "ual2/Bow_Aim_Down", "cue": true, "name": "UAL2 Bow_Aim_Down", "use": "the shot at the pool table"}
+ ],
+ "smoking and drinking": [
+  {"id": "cig_rest", "kind": "hold", "thing": "cig", "seconds": 2.5, "name": "Smoke_Rest over Idle", "use": "a cigarette, standing"},
+  {"id": "cig_drag", "kind": "hold", "thing": "cig", "go": true, "name": "Smoke_Drag over Idle", "use": "a drag, standing"},
+  {"id": "cig_drag_sit", "kind": "hold", "thing": "cig", "go": true, "sit": true, "name": "Smoke_Drag over Sitting_Idle", "use": "a drag, seated"},
+  {"id": "cigar_drag", "kind": "hold", "thing": "cigar", "go": true, "name": "Smoke_Drag over Idle, cigar", "use": "a cigar"},
+  {"id": "can_hold", "kind": "hold", "thing": "can", "item": "CROAKA COLA", "seconds": 2.5, "name": "Hold_R over Idle", "use": "a can, standing"},
+  {"id": "can_sip", "kind": "hold", "thing": "can", "item": "CROAKA COLA", "go": true, "name": "Sip_R_f / Sip_R_m over Idle", "use": "a sip, standing"},
+  {"id": "can_sip_sit", "kind": "hold", "thing": "can", "item": "CROAKA COLA", "go": true, "sit": true, "name": "Sip_R over Sitting_Idle", "use": "a sip, seated"},
+  {"id": "mug_sip_sit", "kind": "hold", "thing": "can", "item": "COFEFE", "go": true, "sit": true, "name": "Sip_R over Sitting_Idle, mug", "use": "coffee, seated"},
+  {"id": "can_walk", "kind": "hold", "thing": "can", "item": "CROAKA COLA", "move": 0.55, "seconds": 2.0, "name": "Hold_R over Walk", "use": "walking with a drink"}
+ ],
+ "sortie": [
+  {"id": "climb", "kind": "clip", "clip": "ual2/ClimbUp_1m", "loop": false, "name": "UAL2 ClimbUp_1m", "use": "into and out of the hatch, placed by the boarding's own clock"},
+  {"id": "ride", "kind": "clip", "clip": "Idle_Torch", "name": "UAL1 Idle_Torch_Loop", "use": "on the stirrup, one hand on the cable"},
+  {"id": "pole", "kind": "over", "up": "Idle_Torch", "seconds": 2.5, "name": "UAL1 Idle_Torch_Loop (upper body) over Idle", "use": "a hand on the boarding pole"},
+  {"id": "squirm", "kind": "clip", "clip": "ual2/LiftAir_Idle", "name": "UAL2 LiftAir_Idle_Loop", "use": "held in a BETA's grip, thrown from the machine"},
+  {"id": "dead", "kind": "clip", "clip": "Death01", "loop": false, "name": "UAL1 Death01", "use": "a pilot dies outside the machine"}
+ ],
+ "drill and honours": [
+  {"id": "attention", "kind": "drill", "pose": "attention", "name": "drill/Attention", "use": "the funeral, mourners and speaker"},
+  {"id": "drill_salute", "kind": "drill", "pose": "salute", "name": "drill/Salute", "use": "the funeral, during the volleys"},
+  {"id": "award_salute", "kind": "salute", "seconds": 2.0, "name": "AwardsSalute (code, no clip) over Idle", "use": "the award ceremony"}
+ ],
+ "dances": [
+  {"id": "bubble_dance", "kind": "dance", "clip": "bubble_dance", "name": "dance/bubble_dance.json", "use": "G in the base"},
+  {"id": "cherish_pop_dance", "kind": "dance", "clip": "cherish_pop_dance", "name": "dance/cherish_pop_dance.json", "use": "G in the base"},
+  {"id": "funnydancing_03", "kind": "dance", "clip": "funnydancing_03", "name": "dance/funnydancing_03.json", "use": "G in the base"},
+  {"id": "bass_beats", "kind": "dance", "clip": "bass_beats", "name": "dance/bass_beats.json", "use": "G in the base"}
+ ]
+}

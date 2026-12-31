@@ -1,0 +1,7 @@
+{
+  "mesh": "medium",
+  "fit": {"scale": 0.3208, "stretch_z": 1.1574, "pivot_y": 0.565, "move": [0, 1.7034, -0.0152], "tilt": -2.98, "head_dz": -0.008, "clear": 0.004, "over_ears": true, "hang": [{"z": -0.03, "from": 1.63, "to": 1.5, "shorten": 0.8, "back": 0.06}]},
+  "round": {"volume": 0.007, "keep": 0.6, "hangs": true, "temple": 0.01, "lift": {"side": [[-20, 0.022], [10, 0.021], [45, 0.016], [90, 0.016]], "back": [[-20, 0.016], [10, 0.016], [45, 0.016], [90, 0.016]]}},
+  "color": "#6e2a22",
+  "drop_pieces": 0.2
+}

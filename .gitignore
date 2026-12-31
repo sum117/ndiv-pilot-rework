@@ -1,0 +1,8 @@
+# Built files
+work/
+out/
+__pycache__/
+
+# Motion that may not be passed on as files (see CONTRIBUTING.md)
+source/mixamo/
+source/pilot_rework.zip

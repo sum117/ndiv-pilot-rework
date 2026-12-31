@@ -1,0 +1,42 @@
+name: Something looks broken
+description: Clipping, torn textures, a broken pose, a crash
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What's wrong?
+      description: Drop a screenshot or a short video here. It helps more than anything else.
+    validations:
+      required: true
+  - type: dropdown
+    id: pilot
+    attributes:
+      label: Which pilot?
+      options: [Female, Male, Both, Another character]
+    validations:
+      required: true
+  - type: input
+    id: wearing
+    attributes:
+      label: What were they wearing?
+      placeholder: Hardsuit, bomber jacket, braid, no hat
+    validations:
+      required: true
+  - type: input
+    id: doing
+    attributes:
+      label: Where was it, and what were they doing?
+      placeholder: Sitting in the bedroom, drinking a can
+  - type: input
+    id: versions
+    attributes:
+      label: Version of the mod and of the game
+      placeholder: Pilot Rework 1.0, game 0.8
+    validations:
+      required: true
+  - type: input
+    id: mods
+    attributes:
+      label: Other mods that were on
+      placeholder: None

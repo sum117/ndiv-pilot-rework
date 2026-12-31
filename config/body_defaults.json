@@ -1,0 +1,28 @@
+{
+ "neck": {"crease": [1.50, 1.605], "body_below": 1.60, "fit_from": 1.612, "fit_to": 1.565, "centre_z": -0.024, "head_from": 1.556},
+ "shoulder_read_at": {"height": 0.22, "depth": 0.24},
+ "finger_webs": [0.750, 0.800],
+ "wrist": [0.06, 0.015],
+ "keep_figure": {"from": 0.92, "to": 1.51, "lower": 0.7, "hide": {"x": 0.118, "y": [1.2, 1.56], "inner": 0, "inner_from": 1.27, "size": 0.5, "up": 1, "turning": 0.3}},
+ "finger_share": {"index": 0.98, "middle": 1.05, "ring": 0.98, "pinky": 0.8},
+ "density": {"face": 2.6, "hand": 1.5, "head": 0.7, "boot": 1.0, "sole": 0.5},
+ "round_off": {"gaps": [0.0005], "longest": 0.06, "dense": {"x": [0.10, 0.50], "y": [1.28], "longest": 0.024}},
+ "relaxed_hand": {"index": [18, 30, 16], "middle": [24, 34, 18], "ring": [29, 37, 20], "pinky": [34, 38, 22], "thumb_in": 26, "thumb_flex": [0, 14, 16]},
+ "grasps": {
+  "can": {"finger_radius": 0.0085, "radius": 0.031, "seat": [-0.004, 0.01, 0.0], "lean": -0.1, "bend": [80, 95, 60], "thumb_to": [0.9, -0.45, 0.012]},
+  "mug": {"finger_radius": 0.0085, "radius": 0.037, "seat": [-0.004, 0.01, 0.0], "lean": -0.1, "bend": [80, 95, 60], "thumb_to": [0.9, -0.45, 0.012]},
+  "pinch": {
+   "finger_radius": 0.0085,
+   "curl": {"index": [22, 24, 12], "middle": [26, 28, 14], "ring": [48, 52, 28], "pinky": [52, 56, 30]},
+   "spread": {"index": 7, "middle": -1, "ring": -1, "pinky": -2},
+   "thumb_to": [0.012, 0.045, 0.0]
+  }
+ },
+ "holds": {
+  "cigarette": {"grip": "pinch", "tilt": [0.25, -0.7], "held_at": -0.011, "anim": "smoke/Smoke_Rest", "shape": [0.004, -0.028, 0.06], "color": [250, 240, 225]},
+  "cigar": {"grip": "pinch", "tilt": [0.25, -0.7], "held_at": -0.019, "anim": "smoke/Smoke_Rest", "shape": [0.008, -0.047, 0.095], "color": [120, 70, 40]},
+  "croaka_can": {"grip": "can", "turn": 180, "held_at": 0, "anim": "hand/Hold_R", "shape": [0.03, -0.055, 0.055], "color": [60, 150, 70]},
+  "coffee_mug": {"grip": "mug", "turn": 75, "held_at": 0, "anim": "hand/Hold_R", "shape": [0.036, -0.045, 0.045], "color": [230, 230, 235]}
+ },
+ "game_size": {"pilot_height": 1.437, "head_at": 0.81818}
+}

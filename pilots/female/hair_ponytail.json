@@ -1,0 +1,13 @@
+{
+  "mesh": "ponytail",
+  "fit": {"scale": 0.5541, "stretch_z": 0.9315, "pivot_y": 0.75, "move": [0, 1.7071, -0.0617], "tilt": 0.9, "head_dz": -0.008, "tail_out": {"from": 1.78, "to": 1.52, "by": 0.045}},
+  "round": {"volume": 0.001, "keep": 0.5, "leave": "tail"},
+  "color": "#1c1a1c",
+  "tie_box": [[-0.07, 0.84, -0.15], [0.07, 0.96, -0.06]],
+  "flows": [
+    {"name": "tail",  "where": "tail",  "kind": "down",  "axis": [0, -0.20], "from": 0.97, "to": 0.0, "streaks": 26, "lines": 9, "width": 0.20, "band": [0.30, 0.055], "seed": 5},
+    {"name": "bangs", "where": "front", "kind": "polar", "center": [0, 1.02, 0.12], "pole": [0, 1, 0.15], "to": 0.52, "streaks": 40, "lines": 10, "width": 0.085, "band": [0.36, 0.07], "seed": 2},
+    {"name": "cap",   "where": "rear",  "kind": "polar", "center": [0, 0.905, -0.12], "pole": [0, 0.25, -1], "to": 0.50, "streaks": 34, "lines": 12, "width": 0.10, "band": [0.52, 0.05], "seed": 9}
+  ],
+  "front_line": [[0.60, 0.115], [0.80, 0.135], [1.0, 0.185]]
+}
