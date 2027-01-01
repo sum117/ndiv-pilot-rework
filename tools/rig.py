@@ -1,6 +1,6 @@
 """The game's 65-bone skeleton fitted to one body: rest pose, weights, grips, skinning."""
 
-import numpy as np, json, sys
+import hashlib, os, numpy as np, json, sys
 
 sys.path.insert(0, __file__.rsplit('/', 2)[0])
 from tools.gltfrig import Rig, VANILLA, UAL, R
@@ -172,6 +172,8 @@ class PilotRig:
 
     def grips(s):
         """Finger curls of the game's hand clips, rebuilt on this hand. {clip: {bone: local rotation}}"""
+        if hasattr(s, '_grips'):
+            return s._grips
         v = s.van
         Mr = v.fk()
         out = {}
@@ -221,10 +223,35 @@ class PilotRig:
         for n, g in s.cfg['grasps'].items():
             for side in ('_l', '_r'):
                 out['Grip_' + n].update(rotations(s, side, grasp(s, side, g)[0]))
+        s._grips = out
         return out
 
 
+def _weights_key(name, rig):
+    h = hashlib.sha256()
+    d = os.path.dirname(os.path.abspath(__file__))
+    for fn in ('rig.py', 'shoulder.py', 'armpit.py', 'iron.py', 'raster.py'):
+        h.update(open(os.path.join(d, fn), 'rb').read())
+    h.update(open(f'work/body/{name}.npz', 'rb').read())
+    h.update(json.dumps(rig.cfg, sort_keys=True).encode())
+    h.update(json.dumps(rig.outfit, sort_keys=True).encode())
+    for b in rig.names:
+        h.update(np.asarray(rig.j0[b], np.float64).tobytes())
+        h.update(np.asarray(rig.G0[b], np.float64).tobytes())
+    MV = rig.van.fk()
+    for b in rig.names:
+        h.update(np.asarray(MV[rig.van.idx[b]], np.float64).tobytes())
+    return h.hexdigest()[:20]
+
+
 def weights(name, rig):
+    key = _weights_key(name, rig)
+    cf = f'work/cache/weights_{key}.npz'
+    if os.path.exists(cf):
+        rig.relax_hands()
+        rig.a_pose()
+        cached = np.load(cf)
+        return cached['V'], cached['W']
     d = np.load(f'work/body/{name}.npz')
     V = d['V']
     names = rig.names
@@ -333,7 +360,12 @@ def weights(name, rig):
 
         b = Body(name)
         V = flat(V, b.T, b.UV, rig.outfit['iron'])
-    return inside_collar(V, hd, cfg), W
+    V = inside_collar(V, hd, cfg)
+    os.makedirs('work/cache', exist_ok=True)
+    tmp = f'{cf}.{os.getpid()}.npz'
+    np.savez(tmp, V=V, W=W)
+    os.replace(tmp, cf)
+    return V, W
 
 
 def inside_collar(V, hd, cfg):
