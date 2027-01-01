@@ -102,6 +102,10 @@ class Track:
             t,
         )
 
+    def take(s, idx):
+        """Exact subset by keyframe indices without constructing Slerp interpolators."""
+        return Track({b: x[idx] for b, x in s.q.items()}, s.p[idx], s.t[idx])
+
 
 def save(T, p):
     np.savez(p, t=T.t, p=T.p, names=list(T.q), q=np.stack([T.q[b].as_quat() for b in T.q]))
@@ -145,6 +149,8 @@ def read(k, name, libs=None, fps=30.0):
 
 
 def loc(rig, b):
+    if hasattr(rig, '_loc'):
+        return rig._loc[b]
     return R.from_quat(rig.Q[rig.idx[b]])
 
 
@@ -214,6 +220,8 @@ def prep(rig):
         M = rig.fk()
         rig.rest_w = {b: m[:3, :3] / np.linalg.norm(m[:3, :3], axis=0) for b, m in zip(rig.name, M)}
         rig.rest_o = {b: m[:3, 3] for b, m in zip(rig.name, M)}
+        rig._loc = {b: R.from_quat(rig.Q[rig.idx[b]]) for b in rig.bones}
+        rig._loc_mat = {b: rig._loc[b].as_matrix() for b in rig.bones}
     return rig
 
 
@@ -234,9 +242,9 @@ def world(T, rig, fig):
     n = len(T.t)
     G = np.zeros((n, fig.n, 3, 4))
     prep(rig)
+    loc_mat = rig._loc_mat
     for i, b in enumerate(fig.names):
-        o = np.repeat(rig.T[rig.idx[b]][None], n, 0) if b != 'pelvis' else T.p
-        l = T.q[b].as_matrix() if b in T.q and not isfin(b) else np.repeat(loc(rig, b).as_matrix()[None], n, 0)
+        l = T.q[b].as_matrix() if b in T.q and not isfin(b) else loc_mat[b]
         p = fig.parent[i]
         if p < 0:
             m = rig.parent[rig.idx[b]]
@@ -248,7 +256,10 @@ def world(T, rig, fig):
         else:
             A = G[:, p]
         G[:, i, :, :3] = A[:, :, :3] @ l
-        G[:, i, :, 3] = np.einsum('nij,nj->ni', A[:, :, :3], o) + A[:, :, 3]
+        if b == 'pelvis':
+            G[:, i, :, 3] = np.einsum('nij,nj->ni', A[:, :, :3], T.p) + A[:, :, 3]
+        else:
+            G[:, i, :, 3] = A[:, :, :3] @ rig.T[rig.idx[b]] + A[:, :, 3]
     return G
 
 

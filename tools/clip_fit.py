@@ -376,6 +376,17 @@ def share(T, f, o, figs):
 
 
 # ---------------------------------------------------------------- arms: out of the body
+def _col_cross(Gp, v):
+    """Column-wise cross product: column j is Gp[:, j] x v, equivalent to np.stack([np.cross(a, v) for a in Gp.T], 1)."""
+    return np.array(
+        [
+            Gp[1] * v[2] - Gp[2] * v[1],
+            Gp[2] * v[0] - Gp[0] * v[2],
+            Gp[0] * v[1] - Gp[1] * v[0],
+        ]
+    )
+
+
 def push(T, ctx, o, loop, sides=SIDES, rounds=18):
     """Turns of the arm bones, the same for every body, that bring the arms out. ctx: [(figure, function T -> final pose)]. Gauss-Newton over all frames at once: depth against distance from the source, smooth in time."""
     n = len(T.t)
@@ -388,6 +399,8 @@ def push(T, ctx, o, loop, sides=SIDES, rounds=18):
     gap = o.get('margin', 0.006)
     T = Track(dict(T.q), T.p, T.t)
     base = {b + s: T.q[b + s] for b in JO for s in sides}
+    base_k = {k: (v[K] if n > 1 else v) for k, v in base.items()}
+    T_k = T.take(K) if n > 1 else Track(dict(T.q), T.p, T.t)
     dev = {b + s: np.zeros((nk, 3)) for b in JO for s in sides}
     wk = o.get('keep', 12.0)
     wt = o.get('hold', 1.6)
@@ -420,13 +433,13 @@ def push(T, ctx, o, loop, sides=SIDES, rounds=18):
         g = np.zeros(nk * D)
         worst = off = loose = 0
         for ci, (f, fin) in enumerate(ctx):
-            G = gmat(fin(T.cut(T.t[K]) if n > 1 else T), f)
+            G = gmat(fin(T_k), f)
             c = f.col
             if it == 0:
                 if ref is None:
                     ref = []
                 ref.append({s: G[:, c['hand' + s], :, 3].copy() for s in sides})
-            X_ = T.cut(T.t[K]) if n > 1 else T
+            X_ = T_k
             turn = [
                 (
                     si * 9 + 3 * b,
@@ -437,8 +450,9 @@ def push(T, ctx, o, loop, sides=SIDES, rounds=18):
                 for si, s in enumerate(sides)
                 for b, (bn, ch, most) in enumerate((('upperarm', 'lowerarm', ROLL + 3), ('lowerarm', 'hand', 65.0)))
             ]
+            B_all = np.einsum('fnij,njk->fnik', G, f.inv)
             for k in range(nk):
-                B = np.einsum('nij,njk->nik', G[k], f.inv)
+                B = B_all[k]
                 A = []
                 r = []
                 if (ci, k) not in walls:
@@ -509,7 +523,7 @@ def push(T, ctx, o, loop, sides=SIDES, rounds=18):
                     J = np.zeros((3, D))
                     for b, bn in enumerate(JO[:2]):
                         Gp = G[k, f.parent[c[bn + s]], :, :3]
-                        J[:, si * 9 + b * 3 : si * 9 + b * 3 + 3] = np.stack([np.cross(a, hp - G[k, c[bn + s], :, 3]) for a in Gp.T], 1)
+                        J[:, si * 9 + b * 3 : si * 9 + b * 3 + 3] = _col_cross(Gp, hp - G[k, c[bn + s], :, 3])
                     A.append(J * wk)
                     r.append((ref[ci][s][k] - hp) * wk)
                 for at, most, a_, x in turn:  # an upper arm or a forearm near its limit does not turn on
@@ -528,7 +542,7 @@ def push(T, ctx, o, loop, sides=SIDES, rounds=18):
                     J = np.zeros((3, D))
                     for b, bn in enumerate(JO[:2] + JO[2:] * (not bone.startswith('hand'))):
                         Gp = G[k, f.parent[c[bn + s]], :, :3]
-                        J[:, si * 9 + b * 3 : si * 9 + b * 3 + 3] = np.stack([np.cross(a, qp - G[k, c[bn + s], :, 3]) for a in Gp.T], 1)
+                        J[:, si * 9 + b * 3 : si * 9 + b * 3 + 3] = _col_cross(Gp, qp - G[k, c[bn + s], :, 3])
                     A.append(J * 90)
                     r.append((tq - qp) * 90)
                     off = max(off, np.linalg.norm(tq - qp))
@@ -560,10 +574,13 @@ def push(T, ctx, o, loop, sides=SIDES, rounds=18):
         score = worst + off + loose * 0.5 + (0.0001 if o.get('touch') else 0.0002) * np.degrees(max(np.abs(v).max() for v in dev.values()))
         if best_ is None or score < best_[0]:
             best_ = (score, worst, where, {k: v.copy() for k, v in dev.items()}, loose)
+        use_knot_rot = (nk + int(loop)) > 2
         for si, s in enumerate(sides):
             for b, bn in enumerate(JO):
-                dev[bn + s] += x[:, si * 9 + b * 3 : si * 9 + b * 3 + 3]
-                T.q[bn + s] = spread(bn + s) * base[bn + s]
+                key_b = bn + s
+                dev[key_b] += x[:, si * 9 + b * 3 : si * 9 + b * 3 + 3]
+                d_k = dev[key_b] if use_knot_rot else np.repeat(dev[key_b][:1], nk, 0)
+                T_k.q[key_b] = R.from_rotvec(d_k) * base_k[key_b]
         if it > 3 and worst < 0.002 and log[-2] < 0.002 and off < 0.01:
             break
     _, worst, where, dev, _ = best_
@@ -597,9 +614,9 @@ def smooth(x, s, loop):
 def soles(f, G):
     """(frames, points, 3) of both soles"""
     i = {s: f.sole[f.side[f.sole] == s] for s in SIDES}
+    A = np.einsum('fnij,njk->fnik', G, f.inv)
     out = {}
     for s in SIDES:
-        A = np.einsum('fnij,njk->fnik', G, f.inv)
         out[s] = np.einsum('ij,fjkl,il->fik', f.W[i[s]], A, np.c_[f.V[i[s]], np.ones(len(i[s]))])
     return out
 
@@ -1089,10 +1106,34 @@ def main(out, clips=None, libs=None):
         [
             os.remove(p) for p in glob.glob(out + '/*.npz') if os.path.basename(p)[:-4] not in {name_of(*k.split('/')) for k in cfg}
         ]  # (a clip that is no longer fitted)
-    with ProcessPoolExecutor(6) as ex:
-        for part in (first, [j for j in J if j not in first]):
-            for r in ex.map(tried, part):
-                print(r, flush=True)
+    packs = {k.split('/')[0] for k, _, _, _ in J}
+    need_figs = set()
+    for k, _, _, _ in J:
+        pack, clip = k.split('/')
+        if pack == 'dance':
+            need_figs.update(('female_casual', 'male_casual', 'female_hardsuit', 'male_hardsuit'))
+        elif pack == 'drill':
+            need_figs.update(('female_uniform', 'male_uniform'))
+        else:
+            who = ['female_casual', 'male_casual', 'female_hardsuit', 'male_hardsuit'] + ['female_uniform', 'male_uniform'] * (
+                'Sitting' in clip
+            )
+            need_figs.update(w for w in who if not clip.startswith('Sip_R_') or w[0] == clip[-1])
+    for w in sorted(need_figs):
+        fig(w)
+    for p in sorted(packs):
+        if p in LIB:
+            library(p, libs)
+    if len(J) <= 1:
+        for j in J:
+            print(tried(j), flush=True)
+    else:
+        with ProcessPoolExecutor(min(6, len(J))) as ex:
+            for part in (first, [j for j in J if j not in first]):
+                if not part:
+                    continue
+                for r in ex.map(tried, part):
+                    print(r, flush=True)
 
 
 if __name__ == '__main__':
