@@ -1,7 +1,7 @@
 """Imports the finished pilots with Godot and packs an asset-only mod zip.
 pack_mod.py out/mod.zip [RELEASE.zip]      with a release of this mod, its clips are used as they are (for a build without the Mixamo files)"""
 
-import sys, os, re, json, hashlib, shutil, subprocess, zipfile
+import sys, os, re, json, struct, hashlib, shutil, subprocess, zipfile
 
 sys.path.insert(0, __file__.rsplit('/', 2)[0])
 from tools import project
@@ -21,6 +21,50 @@ CLIPS = [
 DANCE = 'assets/anim/dance'
 BINDS = 'jacket_binds.gd'  # (the jackets' import script)
 SHADERS = ['set4_skin', 'set4_hair_tint']  # (the game's own two, with the pilots' cel light added)
+MANIFEST = '.stage_manifest.json'
+_DEST_RE = re.compile(r'res://(\.godot/imported/[^"]+)')
+
+
+def _sync_bytes(path, data):
+    """Writes data only when path is missing or its bytes differ, keeping mtime intact for Godot's incremental importer."""
+    if os.path.exists(path) and os.path.getsize(path) == len(data):
+        with open(path, 'rb') as f:
+            if f.read() == data:
+                return False
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = f'{path}.{os.getpid()}.tmp'
+    with open(tmp, 'wb') as f:
+        f.write(data)
+    os.replace(tmp, path)
+    return True
+
+
+def _sync_text(path, text):
+    return _sync_bytes(path, text.encode('utf-8'))
+
+
+def _sync_file(src, dst):
+    with open(src, 'rb') as f:
+        return _sync_bytes(dst, f.read())
+
+
+def _import_valid(imp_path):
+    """True when an existing Godot-rewritten .import file points to imported artifacts that still exist."""
+    if not os.path.exists(imp_path):
+        return False
+    txt = open(imp_path, encoding='utf-8', errors='replace').read()
+    dests = _DEST_RE.findall(txt)
+    return bool(dests) and all(os.path.exists(os.path.join(PRJ, d)) for d in dests)
+
+
+def _sync_import(rel_asset, imp_text, prev_manifest, next_manifest, extra=''):
+    imp_rel = rel_asset + '.import'
+    imp_path = os.path.join(PRJ, imp_rel)
+    h = hashlib.sha256((imp_text + extra).encode('utf-8')).hexdigest()
+    next_manifest[imp_rel] = h
+    if prev_manifest.get(imp_rel) == h and _import_valid(imp_path):
+        return False
+    return _sync_text(imp_path, imp_text)
 
 
 def shader(name):
@@ -33,7 +77,7 @@ def params(path, drop=()):
     return re.sub(r'import_script/path=.*', 'import_script/path=""', t)
 
 
-def material(kind, albedo, normal, orm):
+def material(kind, albedo, normal, orm, keep_files):
     """The cel look as a material file. The game itself puts its skin and hair shaders on a pilot in the rooms, but only over a plain material, so bodies and hair get Godot's own toon light, for the screens that show them without those shaders. Nothing touches a jacket: it carries the shader itself."""
     f = [f'res://{SET}/{TEX}/{n}' for n in (albedo, normal, orm)]
     n = f'{TEX}/{os.path.splitext(albedo)[0]}_{hashlib.md5("".join(f).encode()).hexdigest()[:4]}.tres'
@@ -78,73 +122,132 @@ def material(kind, albedo, normal, orm):
             emission_energy_multiplier='0.4',
             emission_texture=e(0),
         )  # (the Clothing Studio adds up a sun, a second light and a strong ambient light: part of the light is fixed here, so that no patch burns out)
-    open(f'{PRJ}/{SET}/{n}', 'w').write(
-        f'[gd_resource type="{head}" format=3]\n\n' + '\n'.join(r) + '\n\n[resource]\n' + ''.join(f'{k} = {x}\n' for k, x in v.items())
+    rel = f'{SET}/{n}'
+    keep_files.add(rel)
+    _sync_text(
+        f'{PRJ}/{rel}',
+        f'[gd_resource type="{head}" format=3]\n\n' + '\n'.join(r) + '\n\n[resource]\n' + ''.join(f'{k} = {x}\n' for k, x in v.items()),
     )
-    return f'res://{SET}/{n}'
+    return f'res://{rel}'
 
 
-def share(src, dst, label, up=''):
+def _pack_glb(g, blob):
+    j = json.dumps(g, separators=(',', ':')).encode('utf-8')
+    j += b' ' * (-len(j) % 4)
+    b = bytes(blob) + b'\x00' * (-len(blob) % 4)
+    total = 12 + 8 + len(j) + 8 + len(b)
+    return struct.pack('<4sII', b'glTF', 2, total) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(b), 0x004E4942) + b
+
+
+def share(src, rel_dst, label, prev_manifest, next_manifest, keep_files, seen_pics, up=''):
     """Copies a GLB and moves its pictures into files of their own. Equal pictures become one file: every hairstyle of a pilot uses the same body picture. Returns the import settings that give its surfaces the materials of `material`."""
-    from pygltflib import GLTF2
-
-    g = GLTF2().load(src)
-    blob = g.binary_blob()
-    part = lambda v: blob[v.byteOffset or 0 : (v.byteOffset or 0) + v.byteLength]
+    raw = open(src, 'rb').read()
+    jlen, _ = struct.unpack('<II', raw[12:20])
+    g = json.loads(raw[20 : 20 + jlen])
+    blen, _ = struct.unpack('<II', raw[20 + jlen : 28 + jlen])
+    blob = raw[28 + jlen : 28 + jlen + blen]
+    part = lambda v: blob[v.get('byteOffset', 0) : v.get('byteOffset', 0) + v['byteLength']]
     os.makedirs(f'{PRJ}/{SET}/{TEX}', exist_ok=True)
     gone = set()
-    for i in g.images:
-        data = part(g.bufferViews[i.bufferView])
+    bvs = g.get('bufferViews', [])
+    for img in g.get('images', []):
+        bv_idx = img['bufferView']
+        data = part(bvs[bv_idx])
         key = hashlib.md5(data).hexdigest()
-        jpg = i.mimeType == 'image/jpeg'
-        n = PICTURES.setdefault(key, f'{label}_{i.name}_{key[:6]}.{"jpg" if jpg else "png"}')
-        gone.add(i.bufferView)
-        i.uri = f'{up}{TEX}/{n}'
-        i.bufferView = i.mimeType = None
-        p = f'{PRJ}/{SET}/{TEX}/{n}'
-        if not os.path.exists(p):
-            open(p, 'wb').write(data)
-            a = f'{SET}/{TEX}/{n}'
-            open(p + '.import', 'w').write(
+        jpg = img.get('mimeType') == 'image/jpeg'
+        n = PICTURES.setdefault(key, f'{label}_{img.get("name", "img")}_{key[:6]}.{"jpg" if jpg else "png"}')
+        gone.add(bv_idx)
+        img['uri'] = f'{up}{TEX}/{n}'
+        img.pop('bufferView', None)
+        img.pop('mimeType', None)
+        a = f'{SET}/{TEX}/{n}'
+        keep_files.add(a)
+        keep_files.add(a + '.import')
+        if n not in seen_pics:
+            seen_pics.add(n)
+            _sync_bytes(f'{PRJ}/{a}', data)
+            imp_txt = (
                 '[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[deps]\n\n'
                 + f'source_file="res://{a}"\n\n'
                 + (PICTURE.replace('mode=0\ncompress/lossy_quality=0.7', 'mode=1\ncompress/lossy_quality=0.92') if jpg else PICTURE)
             )
-    pic = lambda t: os.path.basename(g.images[g.textures[t.index].source].uri)
+            _sync_import(a, imp_txt, prev_manifest, next_manifest)
+    images = g.get('images', [])
+    textures = g.get('textures', [])
+    pic = lambda t: os.path.basename(images[textures[t['index']]['source']]['uri'])
     own = {
-        m.name: material(
-            m.name, pic(m.pbrMetallicRoughness.baseColorTexture), pic(m.normalTexture), pic(m.pbrMetallicRoughness.metallicRoughnessTexture)
+        m['name']: material(
+            m['name'],
+            pic(m['pbrMetallicRoughness']['baseColorTexture']),
+            pic(m['normalTexture']),
+            pic(m['pbrMetallicRoughness']['metallicRoughnessTexture']),
+            keep_files,
         )
-        for m in g.materials
+        for m in g.get('materials', [])
     }
-    keep = [k for k in range(len(g.bufferViews)) if k not in gone]
+    keep = [k for k in range(len(bvs)) if k not in gone]
     new = {k: j for j, k in enumerate(keep)}
     b = bytearray()
+    new_bvs = []
     for k in keep:
-        v = g.bufferViews[k]
+        v = dict(bvs[k])
         d = part(v)
         b += b'\0' * (-len(b) % 4)
-        v.byteOffset = len(b)
+        v['byteOffset'] = len(b)
         b += d
-    for a in g.accessors:
-        a.bufferView = new[a.bufferView]
-    g.bufferViews = [g.bufferViews[k] for k in keep]
-    g.buffers[0].byteLength = len(b)
-    g.set_binary_blob(bytes(b))
-    g.save_binary(dst)
+        new_bvs.append(v)
+    for a in g.get('accessors', []):
+        if 'bufferView' in a and a['bufferView'] is not None:
+            a['bufferView'] = new[a['bufferView']]
+    g['bufferViews'] = new_bvs
+    if g.get('buffers'):
+        g['buffers'][0]['byteLength'] = len(b)
+    keep_files.add(rel_dst)
+    _sync_bytes(f'{PRJ}/{rel_dst}', _pack_glb(g, b))
     return '_subresources=' + json.dumps({'materials': {k: {'use_external/enabled': True, 'use_external/path': v} for k, v in own.items()}})
 
 
+def _prune_stale(keep_files):
+    """Removes files from staged directories that are no longer part of the mod, plus their orphaned imported artifacts."""
+    for top in ('assets', 'patches', 'shaders'):
+        root = os.path.join(PRJ, top)
+        if not os.path.isdir(root):
+            continue
+        for cur, _, files in os.walk(root, topdown=False):
+            for fn in files:
+                full = os.path.join(cur, fn)
+                rel = os.path.relpath(full, PRJ).replace(os.sep, '/')
+                if rel not in keep_files:
+                    if rel.endswith('.import'):
+                        txt = open(full, encoding='utf-8', errors='replace').read()
+                        for d in _DEST_RE.findall(txt):
+                            p = os.path.join(PRJ, d)
+                            if os.path.exists(p):
+                                os.remove(p)
+                    os.remove(full)
+            if cur != root and not os.listdir(cur):
+                os.rmdir(cur)
+
+
 def main(out, release=None):
-    shutil.rmtree(PRJ + '/assets', ignore_errors=True)
+    PICTURES.clear()
+    manifest_path = os.path.join(PRJ, MANIFEST)
+    prev_manifest = json.load(open(manifest_path)) if os.path.exists(manifest_path) else {}
+    next_manifest = {}
+    keep_files = set()
+    seen_pics = set()
     os.makedirs(f'{PRJ}/{SET}/masks', exist_ok=True)
     res = []
-    open(PRJ + '/project.godot', 'w').write(
-        'config_version=5\n[application]\nconfig/name="ndiv_mod"\nconfig/features=PackedStringArray("4.7", "Forward Plus")\n[editor]\nexport/convert_text_resources_to_binary=false\n'
+    _sync_text(
+        PRJ + '/project.godot',
+        'config_version=5\n[application]\nconfig/name="ndiv_mod"\nconfig/features=PackedStringArray("4.7", "Forward Plus")\n[editor]\nexport/convert_text_resources_to_binary=false\n',
     )
     os.makedirs(PRJ + '/shaders', exist_ok=True)
-    res += ['shaders/' + n + '.gdshader' for n in SHADERS]
-    [open(f'{PRJ}/shaders/{n}.gdshader', 'w').write(shader(n)) for n in SHADERS]
+    for n in SHADERS:
+        rel = 'shaders/' + n + '.gdshader'
+        res.append(rel)
+        keep_files.add(rel)
+        _sync_text(f'{PRJ}/{rel}', shader(n))
     glb = params(
         KIT + '/apose_web_rigged.glb.import'
     ).replace(
@@ -155,55 +258,89 @@ def main(out, release=None):
         src, mask = project.glb(p, w, cap), 'iris_' + p
         a = f'{SET}/{name}.glb'
         m = f'{SET}/masks/{name}_iris.png'
-        own = share(f'{ROOT}/out/{src}', f'{PRJ}/{a}', p)
-        shutil.copy(f'{ROOT}/work/look/{mask}.png', f'{PRJ}/{m}')
-        open(f'{PRJ}/{a}.import', 'w').write(
+        own = share(f'{ROOT}/out/{src}', a, p, prev_manifest, next_manifest, keep_files, seen_pics)
+        keep_files.update((a + '.import', m, m + '.import'))
+        _sync_file(f'{ROOT}/work/look/{mask}.png', f'{PRJ}/{m}')
+        _sync_import(
+            a,
             '[remap]\n\nimporter="scene"\nimporter_version=1\ntype="PackedScene"\n\n[deps]\n\n'
             + f'source_file="res://{a}"\n\n'
-            + glb.replace('_subresources={}', own)
+            + glb.replace('_subresources={}', own),
+            prev_manifest,
+            next_manifest,
         )
-        open(f'{PRJ}/{m}.import', 'w').write(
-            '[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[deps]\n\n' + f'source_file="res://{m}"\n\n' + png
+        _sync_import(
+            m,
+            '[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[deps]\n\n' + f'source_file="res://{m}"\n\n' + png,
+            prev_manifest,
+            next_manifest,
         )
         res += [a, m]
     cuts = {}
-    shutil.copy(f'{ROOT}/tools/{BINDS}', f'{PRJ}/{BINDS}')
+    binds_bytes = open(f'{ROOT}/tools/{BINDS}', 'rb').read()
+    binds_hash = hashlib.sha256(binds_bytes).hexdigest()
+    _sync_bytes(f'{PRJ}/{BINDS}', binds_bytes)
     W = 'assets/wardrobe/jackets/' + project.mod()['id']
     os.makedirs(f'{PRJ}/{W}', exist_ok=True)
     for j, p, pre in project.jackets():
         a = f'{W}/{pre}{j}.glb'
-        own = share(f'{ROOT}/out/{p}_jacket_{j}.glb', f'{PRJ}/{a}', pre + j, '../../../pilots/set4/')
-        open(f'{PRJ}/{a}.import', 'w').write(
+        own = share(
+            f'{ROOT}/out/{p}_jacket_{j}.glb', a, pre + j, prev_manifest, next_manifest, keep_files, seen_pics, '../../../pilots/set4/'
+        )
+        keep_files.add(a + '.import')
+        _sync_import(
+            a,
             '[remap]\n\nimporter="scene"\nimporter_version=1\ntype="PackedScene"\n\n[deps]\n\n'
             + f'source_file="res://{a}"\n\n'
-            + glb.replace('_subresources={}', own).replace('import_script/path=""', f'import_script/path="res://{BINDS}"')
+            + glb.replace('_subresources={}', own).replace('import_script/path=""', f'import_script/path="res://{BINDS}"'),
+            prev_manifest,
+            next_manifest,
+            extra=binds_hash,
         )
         res.append(a)
         cuts.setdefault('jacket_' + j, {})[pre] = 'res://' + a
+    clip_params = params(GAME + CLIPS[0] + '.import') if not release else ''
     for c in CLIPS if not release else []:
-        os.makedirs(os.path.dirname(f'{PRJ}/{c}'), exist_ok=True)
-        shutil.copy(f'{ROOT}/out/{os.path.basename(c)}', f'{PRJ}/{c}')
-        open(f'{PRJ}/{c}.import', 'w').write(
+        keep_files.update((c, c + '.import'))
+        _sync_file(f'{ROOT}/out/{os.path.basename(c)}', f'{PRJ}/{c}')
+        _sync_import(
+            c,
             '[remap]\n\nimporter="scene"\nimporter_version=1\ntype="PackedScene"\n\n[deps]\n\n'
             + f'source_file="res://{c}"\n\n'
-            + params(GAME + CLIPS[0] + '.import')
+            + clip_params,
+            prev_manifest,
+            next_manifest,
         )
         res.append(c)  # (the kit has one of them; the game imports all five alike)
-    if not release:
-        shutil.copytree(ROOT + '/out/dance', f'{PRJ}/{DANCE}')
-    shutil.copy(ROOT + '/mod/mod.json', PRJ + '/mod.json')
-    shutil.rmtree(PRJ + '/patches', ignore_errors=True)
-    [shutil.copytree(f'{ROOT}/work/data/{d}', f'{PRJ}/{d}', dirs_exist_ok=True) for d in ('assets', 'patches')]
+    if not release and os.path.isdir(ROOT + '/out/dance'):
+        for cur, _, files in os.walk(ROOT + '/out/dance'):
+            for fn in files:
+                src_p = os.path.join(cur, fn)
+                rel = os.path.join(DANCE, os.path.relpath(src_p, ROOT + '/out/dance')).replace(os.sep, '/')
+                keep_files.add(rel)
+                _sync_file(src_p, f'{PRJ}/{rel}')
+    _sync_file(ROOT + '/mod/mod.json', PRJ + '/mod.json')
+    for d in ('assets', 'patches'):
+        src_root = f'{ROOT}/work/data/{d}'
+        if not os.path.isdir(src_root):
+            continue
+        for cur, _, files in os.walk(src_root):
+            for fn in files:
+                src_p = os.path.join(cur, fn)
+                rel = os.path.join(d, os.path.relpath(src_p, src_root)).replace(os.sep, '/')
+                keep_files.add(rel)
+                _sync_file(src_p, f'{PRJ}/{rel}')
     if cuts:
-        json.dump(
-            {'items': {'__merge_by_id': [{'id': i, 'cuts': c} for i, c in cuts.items()]}},
-            open(f'{PRJ}/patches/{project.mod()["id"]}/data/wardrobe.json', 'w'),
-            indent=1,
-        )
+        rel = f'patches/{project.mod()["id"]}/data/wardrobe.json'
+        keep_files.add(rel)
+        _sync_text(f'{PRJ}/{rel}', json.dumps({'items': {'__merge_by_id': [{'id': i, 'cuts': c} for i, c in cuts.items()]}}, indent=1))
+    _prune_stale(keep_files)
+    _sync_text(manifest_path, json.dumps(next_manifest, sort_keys=True))
     res += [f'{SET}/{TEX}/{n}' for n in sorted(PICTURES.values())]
     files = ', '.join(f'"res://{r}"' for r in res)
-    open(PRJ + '/export_presets.cfg', 'w').write(
-        f'[preset.0]\n\nname="mod"\nplatform="Windows Desktop"\nrunnable=false\nexport_filter="resources"\nexport_files=PackedStringArray({files})\ninclude_filter="mod.json,assets/wardrobe/*.json,assets/anim/dance/*.json,patches/*.json"\nexclude_filter=""\nexport_path=""\n\n[preset.0.options]\n\ntexture_format/s3tc_bptc=true\n'
+    _sync_text(
+        PRJ + '/export_presets.cfg',
+        f'[preset.0]\n\nname="mod"\nplatform="Windows Desktop"\nrunnable=false\nexport_filter="resources"\nexport_files=PackedStringArray({files})\ninclude_filter="mod.json,assets/wardrobe/*.json,assets/anim/dance/*.json,patches/*.json"\nexclude_filter=""\nexport_path=""\n\n[preset.0.options]\n\ntexture_format/s3tc_bptc=true\n',
     )
     run = lambda *a: subprocess.run(['nice', '-n', '10', 'godot', '--headless', '--path', PRJ, *a], capture_output=True, text=True)
     r = run('--import')
