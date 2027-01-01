@@ -20,38 +20,55 @@ MORE = {
 }
 
 
+_SHARED = {}
+
+
+def _prep(pilot):
+    if pilot not in _SHARED:
+        ual = library(os.environ.get('UAL'))
+        lib = {c: ual for c in CLIPS}
+        clips = dict(CLIPS)
+        for f, m in MORE.items():
+            u = library(f'{ROOT}/{f}')
+            clips.update(m)
+            lib.update({c: u for c in m})
+        base = Look(pilot)
+        male = 'male' in os.path.basename(pilot).split('_')
+        hands = [
+            np.isin(
+                p.J[np.arange(len(p.J)), p.W.argmax(1)],
+                [
+                    i
+                    for i, n in enumerate(base.bones)
+                    if n.startswith(('hand', 'lowerarm', 'Head', 'neck', 'index', 'middle', 'ring', 'pinky', 'thumb'))
+                ],
+            )
+            for p in base.parts
+        ]
+        for h, (p, X, _) in zip(hands, posed([base], 'rest', 0, ual, male, False)):
+            h |= (X[:, 2] > 0) & (np.abs(X[:, 0]) < 0.12) | (
+                X[:, 1] < 1.12
+            )  # the shirt in the open front and the hips under the hem are meant to be seen
+        for p in base.parts:
+            if not p.name.startswith('hair'):
+                p.P = tuck(p.P, male, False)
+        _SHARED[pilot] = (base, male, hands, clips, lib)
+    return _SHARED[pilot]
+
+
 def one(a):
     pilot, j = a
-    ual = library(os.environ.get('UAL'))
-    lib = {c: ual for c in CLIPS}
-    L = [Look(pilot), Look(j)]
-    male = 'male' in os.path.basename(pilot).split('_')
+    base, male, hands, clips, lib = _prep(pilot)
+    jk = Look(j)
+    for p in jk.parts:
+        if not p.name.startswith('hair'):
+            p.P = tuck(p.P, male, True)
+    L = [base, jk]
     n0 = len(L[0].parts)
     R = []
-    hands = [
-        np.isin(
-            p.J[np.arange(len(p.J)), p.W.argmax(1)],
-            [
-                i
-                for i, n in enumerate(L[0].bones)
-                if n.startswith(('hand', 'lowerarm', 'Head', 'neck', 'index', 'middle', 'ring', 'pinky', 'thumb'))
-            ],
-        )
-        for p in L[0].parts
-    ]
-    for h, (p, X, _) in zip(hands, posed(L[:1], 'rest', 0, ual, male, False)):
-        h |= (X[:, 2] > 0) & (np.abs(X[:, 0]) < 0.12) | (
-            X[:, 1] < 1.12
-        )  # the shirt in the open front and the hips under the hem are meant to be seen
-    clips = dict(CLIPS)
-    for f, m in MORE.items():
-        u = library(f'{ROOT}/{f}')
-        clips.update(m)
-        lib.update({c: u for c in m})
     for c, ts in clips.items():
         for t in ts:
-            P = posed(L, c, t, lib[c], male)
-            hip = P[0][1].mean(0)
+            P = posed(L, c, t, lib[c], male, tucked=False)
             for y in range(0, 360, 45):
                 who, tri = shoot(P, y, 4, (0, 1.2, 0), 1.0, (300, 300), ss=1, ids=True)
                 cloth = who >= n0
@@ -61,7 +78,6 @@ def one(a):
                     skin[m] = ~hands[i][p.F[tri[m], 0]]
                 lab, n = nd.label(skin)  # an island of pilot that touches nothing but cloth
                 if n:
-                    edge = nd.binary_dilation(lab > 0, iterations=1)
                     s = 0
                     for k, sl in enumerate(nd.find_objects(lab), 1):
                         g = tuple(slice(max(q.start - 2, 0), q.stop + 2) for q in sl)
@@ -72,13 +88,20 @@ def one(a):
                     if s:
                         R.append((int(s), c, t, y))
     R.sort(reverse=True)
-    k = [shoot(posed(L, c, t, lib[c], male), y, 4, (0, 1.2, 0), 1.0, (420, 420)) for _, c, t, y in R[:4]]
+    k = [shoot(posed(L, c, t, lib[c], male, tucked=False), y, 4, (0, 1.2, 0), 1.0, (420, 420)) for _, c, t, y in R[:4]]
     if k:
         cv2.imwrite(f'{ROOT}/work/cache/sleeve_{os.path.basename(j)[:-4]}.png', np.hstack(k)[..., ::-1])
     return os.path.basename(j), sum(r[0] for r in R), R[:3]
 
 
 if __name__ == '__main__':
-    with ProcessPoolExecutor(6) as ex:
-        for n, s, r in ex.map(one, [(sys.argv[1], j) for j in sys.argv[2:]]):
+    pilot, jackets = sys.argv[1], sys.argv[2:]
+    _prep(pilot)
+    jobs = [(pilot, j) for j in jackets]
+    if len(jobs) <= 1:
+        for n, s, r in (one(job) for job in jobs):
             print(n, 'pixels', s, r)
+    else:
+        with ProcessPoolExecutor(min(6, len(jobs))) as ex:
+            for n, s, r in ex.map(one, jobs):
+                print(n, 'pixels', s, r)

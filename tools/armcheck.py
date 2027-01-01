@@ -1,6 +1,6 @@
 """How deep the hands and forearms go into the body in the game's clips. armcheck.py [clips=library.glb] ID|<file of the game's own pilot, without .glb> ..."""
 
-import sys, numpy as np, trimesh
+import sys, functools, numpy as np, igl
 
 sys.path.insert(0, __file__.rsplit('/', 2)[0])
 from tools.rig import *
@@ -10,6 +10,15 @@ from scipy.spatial.transform import Slerp
 
 ROOT = R.from_quat([-0.70710678, 0, 0, 0.70710678])
 CLIPS = ('Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Idle_Talking_Loop', 'Sitting_Idle_Loop')
+
+
+class _CachedRig(Rig):
+    clip = functools.lru_cache(None)(Rig.clip)
+
+
+@functools.lru_cache(None)
+def _ual(path):
+    return _CachedRig(path)
 
 
 def slerp(a, b, k):
@@ -54,15 +63,18 @@ def depth(P, F, W, names):
     top = np.array(names, object)[W.argmax(1)]
     arm = np.array([n.startswith(('hand', 'lowerarm')) or n.split('_')[0] in FIN for n in top])
     trunk = np.array([n.startswith(('pelvis', 'spine', 'thigh')) for n in top])
-    fb = trunk[F].all(1)
-    m = trimesh.Trimesh(P, F[fb], process=False)
+    fb = F[trunk[F].all(1)]
     q = P[arm]
     near = q[:, 1] > 0.45 * P[:, 1].max()
     q = q[near]
-    c, d, i = trimesh.proximity.closest_point(m, q)
-    s = ((q - c) * m.face_normals[i]).sum(1)
-    inside = (s < 0) & (d < 0.09)
-    return d[inside].max() if inside.any() else -d.min()
+    sd, _, _, _ = igl.signed_distance(
+        np.asfortranarray(q, float),
+        np.asfortranarray(P, float),
+        np.asfortranarray(fb, np.int64),
+        sign_type=igl.SIGNED_DISTANCE_TYPE_PSEUDONORMAL,
+    )
+    inside = (sd < 0) & (-sd < 0.09)
+    return float((-sd[inside]).max()) if inside.any() else float(-np.abs(sd).min())
 
 
 class Original:
@@ -72,7 +84,7 @@ class Original:
         s.v = v = Rig(VANILLA + file)
         g = v.g
         s.names = v.bones
-        s.ual = Rig(clips)
+        s.ual = _ual(clips)
         s.hip = v.T[v.idx['pelvis']]
         s.Q = {b: v.Q[v.idx[b]] for b in s.names}
         ibm = acc(g, g.skins[0].inverseBindMatrices).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float)
@@ -113,7 +125,7 @@ class Ours:
         s.V, s.W = weights(name, s.r)
         s.F = Body(name).T
         s.names = s.r.names
-        s.ual = Rig(clips)
+        s.ual = _ual(clips)
         s.Q = s.r.Q
         s.hip = s.r.T['pelvis']
 
@@ -153,5 +165,9 @@ if __name__ == '__main__':
 
     lib = next((a[6:] for a in sys.argv if a.startswith('clips=')), UAL)
     names = [a for a in sys.argv[1:] if '=' not in a]
-    with ProcessPoolExecutor(4) as ex:
-        print('\n'.join(ex.map(run, names, [lib] * len(names))))
+    _ual(lib)
+    if len(names) <= 1:
+        print('\n'.join(run(n, lib) for n in names))
+    else:
+        with ProcessPoolExecutor(min(4, len(names))) as ex:
+            print('\n'.join(ex.map(run, names, [lib] * len(names))))
