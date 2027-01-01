@@ -21,15 +21,12 @@ d = np.load(f'work/body/{name}.npz')
 V = d['V']
 Fi, Fn, uv = d['Fi'], d['Fn'], d['uv']
 st = np.r_[0, np.cumsum(Fn)[:-1]]
-T = []
-TL = []
-TF = []
-for f, (a, k) in enumerate(zip(st, Fn)):
-    for q in range(1, k - 1):
-        T.append((Fi[a], Fi[a + q], Fi[a + q + 1]))
-        TL.append((a, a + q, a + q + 1))
-        TF.append(f)
-T, TL, TF = np.array(T), np.array(TL), np.array(TF)
+nt = np.maximum(Fn - 2, 0)
+TF = np.repeat(np.arange(len(Fn), dtype=np.int32), nt)
+q = np.arange(int(nt.sum()), dtype=np.int32) - np.repeat(np.r_[0, np.cumsum(nt)[:-1]], nt) + 1
+a0 = st[TF]
+TL = np.column_stack((a0, a0 + q, a0 + q + 1))
+T = Fi[TL]
 fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
 vn = np.zeros_like(V)
 np.add.at(vn, T.ravel(), np.repeat(fn, 3, 0))
@@ -38,14 +35,18 @@ from tools.raster import raster
 
 P2 = np.stack([uv[TL][..., 0] * N, (1 - uv[TL][..., 1]) * N], -1)
 I, B, _ = raster(P2, (N, N))
+del P2, TL, st, nt, q, a0
 on = I >= 0
 ti = I[on]
 bb = B[on][:, :, None]
+del I, B
 pos = (V[T[ti]] * bb).sum(1)
 nrm = (vn[T[ti]] * bb).sum(1)
+del bb
 nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-9
 tl = d['lab'][TF[ti]]
 ishead = d['isheadF'][TF[ti]]
+del ti, TF
 # Which drawing a texel reads follows its place around the limb, not every bump of the surface, so the seams between drawings are straight.
 grp = np.array([l[:3] + (l[-1] if l[:3] in ('leg', 'boo', 'sol', 'arm') else '') for l in tl.astype(str)])
 sel = nrm.copy()
@@ -74,6 +75,7 @@ for g_ in np.unique(grp):
     t[:, o] = r
     t = 0.75 * t + 0.25 * nrm[m]
     sel[m] = t / np.linalg.norm(t, axis=1, keepdims=True)
+del grp
 SIDE = P.get('side_weight', 1.0)
 TNAME = next((k for k, q in P.get('accents', {}).items() if q.get('traced')), None)
 TRACED = list(P['accents']).index(TNAME) if TNAME else None
@@ -99,14 +101,17 @@ def warp_at(meshmask, drawn, it=400, sig=9.0, clip=14, blur=1.0, start=None):
     D = gaussian_filter(D, blur)
     A = gaussian_filter(A, blur)
     gy, gx = np.gradient(D)
+    D32 = D.astype(np.float32)
+    gx32 = gx.astype(np.float32)
+    gy32 = gy.astype(np.float32)
     h, w = A.shape
     Y, X = np.mgrid[0:h, 0:w].astype(np.float32)
     ux, uy = start or (np.zeros_like(A), np.zeros_like(A))
     for _ in range(it):
         mx, my = (X + ux).astype(np.float32), (Y + uy).astype(np.float32)
-        d_ = cv2.remap(D.astype(np.float32), mx, my, cv2.INTER_LINEAR)
-        g1 = cv2.remap(gx.astype(np.float32), mx, my, cv2.INTER_LINEAR)
-        g2 = cv2.remap(gy.astype(np.float32), mx, my, cv2.INTER_LINEAR)
+        d_ = cv2.remap(D32, mx, my, cv2.INTER_LINEAR)
+        g1 = cv2.remap(gx32, mx, my, cv2.INTER_LINEAR)
+        g2 = cv2.remap(gy32, mx, my, cv2.INTER_LINEAR)
         e = A - d_
         q = g1 * g1 + g2 * g2 + 0.2
         ux = cv2.GaussianBlur((ux + e * g1 / q).astype(np.float32), (0, 0), sig)
@@ -119,20 +124,50 @@ def warp_at(meshmask, drawn, it=400, sig=9.0, clip=14, blur=1.0, start=None):
 
 from concurrent.futures import ThreadPoolExecutor
 
+_WORKERS = max(1, min(4, int(os.environ.get('NDIV_WORKERS', '4'))))
+_VIEW_WORKERS = max(1, _WORKERS // 2)
+
 
 def thin(m):
     """Zhang-Suen thinning: the middle of every stroke."""
-    m = np.pad(m.astype(np.uint8), 1)
+    ys, xs = np.nonzero(m)
+    if not len(ys):
+        return np.zeros(m.shape, np.uint8)
+    y0, y1 = int(ys.min()), int(ys.max()) + 1
+    x0, x1 = int(xs.min()), int(xs.max()) + 1
+    sub = np.pad(m[y0:y1, x0:x1].astype(np.uint8), 1)
     while True:
-        n0 = m.sum()
+        changed = False
         for k in (0, 1):
-            p = [np.roll(m, s_, (0, 1)) for s_ in ((1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1), (1, 1))]
-            b = sum(p)
-            a = sum(((p[i] == 0) & (p[(i + 1) % 8] == 1)).astype(np.uint8) for i in range(8))
-            c1 = (p[0] * p[2] * p[4] == 0) & (p[2] * p[4] * p[6] == 0) if k == 0 else (p[0] * p[2] * p[6] == 0) & (p[0] * p[4] * p[6] == 0)
-            m = np.where((m == 1) & (b >= 2) & (b <= 6) & (a == 1) & c1, 0, m).astype(np.uint8)
-        if m.sum() == n0:
-            return m[1:-1, 1:-1]
+            c = sub[1:-1, 1:-1]
+            p0 = sub[:-2, 1:-1]
+            p1 = sub[:-2, 2:]
+            p2 = sub[1:-1, 2:]
+            p3 = sub[2:, 2:]
+            p4 = sub[2:, 1:-1]
+            p5 = sub[2:, :-2]
+            p6 = sub[1:-1, :-2]
+            p7 = sub[:-2, :-2]
+            b = p0 + p1 + p2 + p3 + p4 + p5 + p6 + p7
+            a = (
+                ((p0 == 0) & (p1 == 1)).astype(np.uint8)
+                + ((p1 == 0) & (p2 == 1)).astype(np.uint8)
+                + ((p2 == 0) & (p3 == 1)).astype(np.uint8)
+                + ((p3 == 0) & (p4 == 1)).astype(np.uint8)
+                + ((p4 == 0) & (p5 == 1)).astype(np.uint8)
+                + ((p5 == 0) & (p6 == 1)).astype(np.uint8)
+                + ((p6 == 0) & (p7 == 1)).astype(np.uint8)
+                + ((p7 == 0) & (p0 == 1)).astype(np.uint8)
+            )
+            c1 = ((p0 * p2 * p4 == 0) & (p2 * p4 * p6 == 0)) if k == 0 else ((p0 * p2 * p6 == 0) & (p0 * p4 * p6 == 0))
+            drop = (c == 1) & (b >= 2) & (b <= 6) & (a == 1) & c1
+            if drop.any():
+                c[drop] = 0
+                changed = True
+        if not changed:
+            out = np.zeros(m.shape, np.uint8)
+            out[y0:y1, x0:x1] = sub[1:-1, 1:-1]
+            return out
 
 
 def stroke(org, q, vis):
@@ -158,7 +193,7 @@ def stroke(org, q, vis):
     )
     # the middle line laid on the body, then plain distances in space
     p = np.c_[(q[1] + 0.5) * S - 0.5, (q[0] + 0.5) * S - 0.5]
-    d_, i = cKDTree(p[vis]).query(P_, workers=4)
+    d_, i = cKDTree(p[vis]).query(P_, workers=_VIEW_WORKERS)
     ok = d_ < 1.5 * S
     X = pos[vis][i[ok]]
     half = half[ok]
@@ -170,7 +205,7 @@ def stroke(org, q, vis):
     X = (X[i] * near).sum(1) / near.sum(1)
     e = (X[i] - X[:, None]) * near
     t = np.linalg.eigh(np.einsum('nki,nkj->nij', e, e))[1][..., 2]
-    d_, i = cKDTree(X).query(pos, distance_upper_bound=0.012, workers=4)
+    d_, i = cKDTree(X).query(pos, distance_upper_bound=0.012, workers=_VIEW_WORKERS)
     o = np.zeros(len(p))
     ok = np.isfinite(d_)
     i = i[ok]
@@ -247,9 +282,8 @@ def view(v):
         org = np.where((u_ >= x0) & (u_ < x1) & (h_ >= y0_) & (h_ < y1_), 0, org)
     # depth steps: no texel close to one may read this view
     zz = np.where(Iz >= 0, Z, -3).astype(np.float32)
-    k = np.ones((7, 7))
-    far = cv2.dilate(zz, k) - cv2.erode(np.where(Iz >= 0, Z, 3).astype(np.float32), k)
     front = cv2.dilate(zz, np.ones((11, 11)))  # nearest surface in a small window
+    del Iz, Z, zz
     px = CX + c * VIEWS[v](pos)[0]
     py = Y0 - c * pos[:, 1]
     zi = pos @ np.array(DIRS[v], float)
@@ -269,37 +303,47 @@ def view(v):
     oh = np.stack([smp(mf == k_, 1.2) for k_ in range(len(RAMPS))], -1)
     r = dict(
         w=w,
-        see=vis * np.clip((sel @ np.array(DIRS[v], float) - 0.04) / 0.12, 0, 1),
         L=smp(Lf),
         oh=oh,
-        acc=np.stack([smp(a, 0.6) for a in acc], -1) if acc else np.zeros((len(px), 0)),
-        org=smp(org, 0.5) if org is not None else 0 * px,
-        line=stroke(org, q, vis) if JOIN else 0,
+        acc=np.stack([smp(a, 0.6) for a in acc], -1) if acc else np.zeros((len(px), 0), np.float32),
+        org=smp(org, 0.5) if org is not None else np.zeros(len(px), np.float32),
     )
+    if JOIN:
+        r['see'] = vis & ((sel @ np.array(DIRS[v], float)) > 0.04)
+        r['line'] = stroke(org, q, vis).astype(np.float32)
     print(name, v, 'offset', b[1], 'overlap before %.3f after warp %.3f' % (b[0], iou))
     return r
 
 
-with ThreadPoolExecutor(4) as ex:
+with ThreadPoolExecutor(min(4, _WORKERS)) as ex:
     R = dict(zip(DIRS, ex.map(view, DIRS)))
-W = np.stack([R[v]['w'] for v in DIRS], 1)
+W = np.stack([R[v].pop('w') for v in DIRS], 1)
 mx = W.max(1)
 seen = mx > 0.02
 Wn = (W / (mx[:, None] + 1e-9)) ** 6
+del W, mx
 Wn /= Wn.sum(1, keepdims=True) + 1e-9
 
 
-def mix(k):
-    a = np.stack([R[v][k] for v in DIRS], 1)
-    return (a * (Wn if a.ndim == 2 else Wn[..., None])).sum(1)
+def mix(k, wn):
+    out = None
+    for i, v in enumerate(DIRS):
+        a = R[v].pop(k)
+        w = wn[:, i] if a.ndim == 1 else wn[:, i : i + 1]
+        if out is None:
+            out = a * w
+        else:
+            out += a * w
+    return out
 
 
-Lx, oh, org, acc = mix('L'), mix('oh'), mix('org'), mix('acc')
+Lx, oh, org, acc = mix('L', Wn), mix('oh', Wn), mix('org', Wn), mix('acc', Wn)
+del Wn
 # unseen texels take the nearest seen one in space (positions stretched by normal so inner thighs do not read the outside)
 sub = np.nonzero(seen)[0][::3]
 kd = cKDTree(np.c_[pos[sub], nrm[sub] * 0.02])
 un = np.nonzero(~seen)[0]
-_, nn = kd.query(np.c_[pos[un], nrm[un] * 0.02], k=24, workers=4)
+_, nn = kd.query(np.c_[pos[un], nrm[un] * 0.02], k=24, workers=_WORKERS)
 src = sub[nn]
 oh[un] = oh[src].mean(1)
 org[un] = np.median(org[src], 1)
@@ -309,7 +353,11 @@ print('texels', on.sum(), 'unseen %.3f' % (~seen).mean())
 if JOIN:
     # On the legs every line has one owner, so it shows wherever its drawing can see it. Inside the thigh the front and the back diagonal meet in a V.
     leg = ~np.char.startswith(tl.astype(str), 'arm') & ~np.char.startswith(tl.astype(str), 'hand') & (pos[:, 1] < 1.07)
-    org = np.where(leg, np.max([R[v]['line'] * (R[v]['see'] > 0) for v in DIRS], 0), org)
+    leg_org = np.zeros(len(org), np.float32)
+    for v in DIRS:
+        np.maximum(leg_org, R[v].pop('line') * R[v].pop('see'), out=leg_org)
+    org = np.where(leg, leg_org, org)
+    del leg_org
     j_ = JOIN
     for sg in (1, -1):
         inn = -sel[:, 0] * sg

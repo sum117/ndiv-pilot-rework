@@ -3,9 +3,11 @@ A drawing repeats such a mark by hand in every view, so no two copies agree. Her
 paint.json "marks": {"mirror": "right", "clear": {accent: boxes [out from, out to, y from, y to]}, "stripes": [...], "lamps": [...]}
 Points are [view, across, up] in metres. Across is the distance from the middle in front, back and top views, and towards her front in side and inner views."""
 
-import numpy as np, cv2
+import os, numpy as np, cv2
 from scipy.spatial import cKDTree
 from scipy.ndimage import map_coordinates
+
+_WORKERS = max(1, min(6, int(os.environ.get('NDIV_WORKERS', '4'))))
 
 VIEWS = {
     'front': (0, 2, 1),
@@ -22,7 +24,7 @@ def mirror(pos, n, L, mat, acc, source):
     a = np.nonzero(pos[:, 0] * s >= 0)[0]
     b = np.nonzero(pos[:, 0] * s < 0)[0]
     f = np.array([-1, 1, 1])
-    _, i = cKDTree(np.c_[pos[a], n[a] * 0.01]).query(np.c_[pos[b] * f, n[b] * f * 0.01], k=3, workers=6)
+    _, i = cKDTree(np.c_[pos[a], n[a] * 0.01]).query(np.c_[pos[b] * f, n[b] * f * 0.01], k=3, workers=_WORKERS)
     i = a[i]
     L[b] = L[i[:, 0]]
     mat[b] = mat[i[:, 0]]
@@ -64,12 +66,12 @@ def draw(q, names, pos, n, lab, L, mat, acc):
         c = np.nonzero(old)[0]
         b = np.nonzero(box)[0]
         if len(c):
-            old[b] = np.isfinite(cKDTree(H[c]).query(H[b], distance_upper_bound=q.get('halo', 0.002), workers=6)[0])
+            old[b] = np.isfinite(cKDTree(H[c]).query(H[b], distance_upper_bound=q.get('halo', 0.002), workers=_WORKERS)[0])
         acc[box, i] = 0
         b = np.nonzero(old)[0]
         a = np.nonzero(~old & (L > 7))[0][::4]
         if len(b):
-            j = a[cKDTree(np.c_[H[a], N[a] * 0.01]).query(np.c_[H[b], N[b] * 0.01], k=60, workers=6)[1]]
+            j = a[cKDTree(np.c_[H[a], N[a] * 0.01]).query(np.c_[H[b], N[b] * 0.01], k=60, workers=_WORKERS)[1]]
             L[b] = np.median(L[j], 1)
             mat[b] = mat[j[:, 0]]
 
@@ -103,7 +105,7 @@ def draw(q, names, pos, n, lab, L, mat, acc):
                 cs = np.vstack([np.zeros(3), np.cumsum(P, 0)])
                 t = np.arange(len(P))
                 P = (cs[t + r + 1] - cs[t - r]) / (2 * r + 1)[:, None]
-        d, _ = cKDTree(P).query(H, distance_upper_bound=0.02, workers=6)
+        d, _ = cKDTree(P).query(H, distance_upper_bound=0.02, workers=_WORKERS)
         c = np.clip((w['width'] / 2 - d) / 0.0014 + 0.5, 0, 1) * np.isin(part, w['on'] + w.get('also', []))
         acc[:, i] = np.maximum(acc[:, i], c)
         near = (d < w['width'] / 2 + 0.002) & (c < 0.5) & np.isin(part, w['on'])
