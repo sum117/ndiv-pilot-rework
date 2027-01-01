@@ -63,13 +63,11 @@ def clean(im, edge):
 
 def calm(V, vn, r):
     """Normals without the small folds, so that one lock reads one drawing."""
+    nbrs = cKDTree(V).query_ball_point(V, r)
     o = vn
     for _ in range(3):
         o = np.stack(
-            [
-                (lambda q: q / (np.linalg.norm(q) + 1e-9))((o[i] * np.clip(o[i] @ o[k], 0, 1)[:, None]).sum(0))
-                for k, i in enumerate(cKDTree(V).query_ball_point(V, r))
-            ]
+            [(lambda q: q / (np.linalg.norm(q) + 1e-9))((o[i] * np.clip(o[i] @ o[k], 0, 1)[:, None]).sum(0)) for k, i in enumerate(nbrs)]
         )
     return o
 
