@@ -1,6 +1,6 @@
 """Shapes of wigs and the bald head they sit on."""
 
-import sys, numpy as np, cv2
+import functools, hashlib, os, sys, numpy as np, cv2
 
 sys.path.insert(0, __file__.rsplit('/', 2)[0])
 from tools.raster import Body
@@ -13,6 +13,7 @@ def middle(top, y):
     return np.stack([0 * y, np.minimum(top - 0.105, y), 0 * y - 0.014], -1)
 
 
+@functools.lru_cache(maxsize=None)
 def head(b, ears=False):
     """Top of the head, its vertices, and its triangles without the ears."""
     B = Body(f'{b}_casual')
@@ -42,14 +43,20 @@ def turn(f):
     )
 
 
-def skin(b, ears=False):
-    """How far the skin is from middle() in a direction: a function of the angle round the head and the height (angle upwards above the middle, metres/.105 below it)."""
+@functools.lru_cache(maxsize=None)
+def _skin_grid(b, ears=False):
     import trimesh
     from scipy.ndimage import distance_transform_edt, gaussian_filter, maximum_filter
 
+    nu, nv, lo, hi = 180, 120, -1.7, np.pi / 2 - 0.01
+    h = hashlib.sha256(open(__file__, 'rb').read())
+    h.update(open(f'work/body/{b}_casual.npz', 'rb').read())
+    h.update(f'{ears}'.encode())
+    cf = f'work/cache/hair_skin_{h.hexdigest()[:20]}.npy'
+    if os.path.exists(cf):
+        return np.load(cf)
     top, V, H = head(b, ears)
     cy = top - 0.105
-    nu, nv, lo, hi = 180, 120, -1.7, np.pi / 2 - 0.01
     v, u = np.mgrid[0:nv, 0:nu]
     e = lo + v * (hi - lo) / (nv - 1)
     f = u / nu * 2 * np.pi
@@ -63,6 +70,17 @@ def skin(b, ears=False):
     r = r[tuple(distance_transform_edt(r == 0, return_indices=True)[1])]
     r = maximum_filter(r, 5) if ears else r
     r = np.maximum(r, gaussian_filter(r, 1.0)).astype(np.float32)
+    os.makedirs('work/cache', exist_ok=True)
+    tmp = f'{cf}.{os.getpid()}.npy'
+    np.save(tmp, r)
+    os.replace(tmp, cf)
+    return r
+
+
+def skin(b, ears=False):
+    """How far the skin is from middle() in a direction: a function of the angle round the head and the height (angle upwards above the middle, metres/.105 below it)."""
+    nu, nv, lo, hi = 180, 120, -1.7, np.pi / 2 - 0.01
+    r = _skin_grid(b, ears)
     col = lambda a: (a + 20).astype(np.float32).reshape(-1, 1)
     return lambda round_, e: cv2.remap(
         r, col(round_ / (2 * np.pi) % 1 * nu), col(np.clip((e - lo) / (hi - lo) * (nv - 1), 0, nv - 1)), 1
@@ -196,14 +214,18 @@ def rounded(b, W, T, c, own):
     deep = low - W[:, 1]
     w = 1 - ease((deep - y0) / (y1 - y0))
     move = d * ((new - r) * w)[:, None]
-    C = W.copy()
-    C[:, 1] = np.maximum(C[:, 1], low)
-    dc, Xc, fc, ec, _ = spot(C)
-    sc, Rc, Gc = outer(Xc, fc, ec)
     q = ease(deep / 0.03) * (1.0 if c.get('hangs') else ease((W[:, 2] + 0.01) / 0.04))
-    move = (
-        move * (1 - q)[:, None] + dc * ((Gc - Rc) * np.where(Gc < Rc, np.clip((r - sk) / np.maximum(Rc - sc, 0.004), 0, 1), 1) * q)[:, None]
-    )
+    below = q > 0
+    if below.any():
+        C = W[below].copy()
+        C[:, 1] = low
+        dc, Xc, fc, ec, _ = spot(C)
+        sc, Rc, Gc = outer(Xc, fc, ec)
+        qb = q[below]
+        move[below] = (
+            move[below] * (1 - qb)[:, None]
+            + dc * ((Gc - Rc) * np.where(Gc < Rc, np.clip((r[below] - sk[below]) / np.maximum(Rc - sc, 0.004), 0, 1), 1) * qb)[:, None]
+        )
     P = W + np.where((own < 0)[:, None], 0, move)
     for i in np.unique(own[own > 0]):
         m = own == i
