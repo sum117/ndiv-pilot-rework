@@ -1,13 +1,15 @@
 """Closes a hand round a cylinder: every finger joint bends until its segment touches, the thumb goes to the far side.
 All in the hand bone's frame. Returns {bone: turn from the straight hand} and the cylinder's middle and axes."""
 
-import numpy as np
+import hashlib, json, os, numpy as np
 from scipy.optimize import minimize
 from scipy.spatial.transform import Rotation as R
 
 FIN = ('index', 'middle', 'ring', 'pinky')
 SEQ = ('01', '02', '03', '04_leaf')
 unit = lambda v: v / (np.linalg.norm(v) + 1e-12)
+_GRASP_MEM = {}
+_SRC_HASH = hashlib.sha256(open(__file__, 'rb').read()).digest()
 
 
 def frame(rig, side):
@@ -34,7 +36,32 @@ def prop_scale(rig):
     return rig.j['Head'][1] / (s['pilot_height'] * s['head_at'])
 
 
+def _grasp_key(rig, side, g):
+    h = hashlib.sha256(_SRC_HASH)
+    h.update(side.encode())
+    h.update(json.dumps(g, sort_keys=True).encode())
+    h.update(np.asarray(rig.G0['hand' + side], np.float64).tobytes())
+    h.update(np.asarray(rig.j0['hand' + side], np.float64).tobytes())
+    for n in FIN + ('thumb',):
+        for s_ in SEQ:
+            h.update(np.asarray(rig.j0[f'{n}_{s_}{side}'], np.float64).tobytes())
+    h.update(np.float64(prop_scale(rig)).tobytes())
+    return h.hexdigest()[:20]
+
+
 def grasp(rig, side, g):
+    key = _grasp_key(rig, side, g)
+    hit = _GRASP_MEM.get(key)
+    if hit is not None:
+        return hit
+    cf = f'work/cache/grasp_{key}.npz'
+    if os.path.exists(cf):
+        d = np.load(cf)
+        out = {str(k): d['turns'][i] for i, k in enumerate(d['bones'])}
+        c = None if not bool(d['has_c']) else d['c']
+        res = (out, c, (d['f'], d['l'], d['p']))
+        _GRASP_MEM[key] = res
+        return res
     j, f, l, p = frame(rig, side)
     out = {}
     r = g['finger_radius']
@@ -107,7 +134,23 @@ def grasp(rig, side, g):
     ).x
     for k, D in enumerate(chain(x)[0]):
         out[f'thumb_{SEQ[k]}'] = D
-    return out, c, (f, l, p)
+    os.makedirs('work/cache', exist_ok=True)
+    tmp = f'{cf}.{os.getpid()}.npz'
+    bones = list(out)
+    np.savez(
+        tmp,
+        bones=np.array(bones),
+        turns=np.stack([out[k] for k in bones]),
+        has_c=c is not None,
+        c=np.zeros(3) if c is None else c,
+        f=f,
+        l=l,
+        p=p,
+    )
+    os.replace(tmp, cf)
+    res = (out, c, (f, l, p))
+    _GRASP_MEM[key] = res
+    return res
 
 
 def rotations(rig, side, turns):

@@ -1,6 +1,6 @@
 """Writes one finished pilot in the game's layout. export_glb.py female_casual out.glb [female_hair_ponytail] [cap]   (cap: the wig without its tail, for under a hat)"""
 
-import sys, io, json, numpy as np, cv2
+import hashlib, os, sys, io, json, numpy as np, cv2
 
 sys.path.insert(0, __file__.rsplit('/', 2)[0])
 from pygltflib import *
@@ -44,14 +44,18 @@ class Bin:
         return len(s.g.accessors) - 1
 
     def image(s, img, name, jpg=0):
-        ok, p = (
-            cv2.imencode(
-                '.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, jpg, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]
+        if isinstance(img, (bytes, bytearray, memoryview)):
+            raw = bytes(img)
+        else:
+            ok, p = (
+                cv2.imencode(
+                    '.jpg', img, [cv2.IMWRITE_JPEG_QUALITY, jpg, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]
+                )
+                if jpg
+                else cv2.imencode('.png', img, [cv2.IMWRITE_PNG_COMPRESSION, 7])
             )
-            if jpg
-            else cv2.imencode('.png', img, [cv2.IMWRITE_PNG_COMPRESSION, 7])
-        )
-        s.g.images.append(Image(bufferView=s.view(p.tobytes()), mimeType='image/jpeg' if jpg else 'image/png', name=name))
+            raw = p.tobytes()
+        s.g.images.append(Image(bufferView=s.view(raw), mimeType='image/jpeg' if jpg else 'image/png', name=name))
         s.g.textures.append(Texture(source=len(s.g.images) - 1, sampler=0))
         return len(s.g.textures) - 1
 
@@ -171,17 +175,97 @@ def covered(b, V, hairP, hairI, centre):
 
 def hair_piece(hair, cap):
     """The wig without loose slivers. With cap, only its largest part: no tail, no band."""
-    import trimesh
+    import scipy.sparse as sp
+    from scipy.sparse.csgraph import connected_components
 
     h = np.load(f'work/hair/{hair}.npz')
     h = {k: h[k] for k in h.files}
     _, inv = np.unique(np.round(h['P'], 5), axis=0, return_inverse=True)
-    m = trimesh.Trimesh(np.zeros((inv.max() + 1, 3)), inv.ravel()[h['I']], process=False)
-    parts = trimesh.graph.connected_components(m.face_adjacency, nodes=np.arange(len(h['I'])))
+    F = inv.ravel()[h['I']]
+    nf = len(F)
+    e = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1)
+    fi = np.tile(np.arange(nf, dtype=np.int32), 3)
+    o = np.lexsort((e[:, 1], e[:, 0]))
+    es, fs = e[o], fi[o]
+    same = (es[:-1, 0] == es[1:, 0]) & (es[:-1, 1] == es[1:, 1])
+    pair = same.copy()
+    pair[1:] &= ~same[:-1]
+    pair[:-1] &= ~same[1:]
+    a, b = fs[:-1][pair], fs[1:][pair]
+    adj = sp.coo_matrix((np.ones(len(a), np.int8), (a, b)), shape=(nf, nf))
+    nc, labels = connected_components(adj, directed=False)
+    order = np.argsort(labels, kind='stable')
+    splits = np.flatnonzero(np.diff(labels[order])) + 1
+    parts = np.split(order, splits) if nf else []
     parts = [max(parts, key=len)] if cap else [c for c in parts if np.ptp(h['P'][h['I'][c]].reshape(-1, 3), 0).max() > 0.03]
     u, ix = np.unique(h['I'][np.sort(np.concatenate(parts))], return_inverse=True)
     h.update(P=h['P'][u], N=h['N'][u], UV=h['UV'][u], I=ix.reshape(-1, 3))
     return h
+
+
+def _body_export_cache(name, b, r, V, W):
+    h = hashlib.sha256()
+    d = os.path.dirname(os.path.abspath(__file__))
+    for fn in ('export_glb.py', 'round_off.py', 'armpit.py', 'joints.py'):
+        h.update(open(os.path.join(d, fn), 'rb').read())
+    h.update(V.tobytes())
+    h.update(W.tobytes())
+    h.update(b.T.tobytes())
+    h.update(b.d['lab'].tobytes())
+    h.update(b.d['isheadF'].tobytes())
+    h.update(json.dumps(r.cfg, sort_keys=True).encode())
+    h.update(json.dumps(r.outfit, sort_keys=True).encode())
+    alb_path = f'work/look/atlas_{name}.png'
+    mr_path = f'work/look/mr_{name}.png'
+    h.update(open(alb_path, 'rb').read())
+    h.update(open(mr_path, 'rb').read())
+    key = h.hexdigest()[:20]
+    cf = f'work/cache/export_body_{key}.npz'
+    if os.path.exists(cf):
+        c = np.load(cf)
+        on = dict(zip(c['on_k'].tolist(), c['on_v'].tolist()))
+        shear = {k: c['shear_v'][i] for i, k in enumerate(c['shear_k'].tolist())}
+        return (
+            c['N'],
+            c['keep'],
+            c['W_help'],
+            c['names'].tolist(),
+            on,
+            shear,
+            c['alb_png'].tobytes(),
+            c['mr_png'].tobytes(),
+        )
+    lab = b.d['lab'][b.TF]
+    hd = b.d['isheadF'][b.TF]
+    thr = crease(r.outfit)(lab, hd)
+    N = plain_face(V, b.T, corner_normals(V, b.T, thr), hd, r.cfg.get('plain_face', {'within': 0.03, 'share': 0.9}))
+    keep = np.linalg.norm(N, axis=2).min(1) > 0.5  # (a face without area has no normal, and a shader makes broken pixels of it)
+    if 'armpit_light' in r.outfit:
+        N = shade(r, V, W, b.T, N, corner_normals, r.outfit['armpit_light'])
+    W_help, names, on, shear = joints.helpers(r, V, W)
+    alb = cv2.imread(alb_path)
+    mr = cv2.imread(mr_path)
+    _, alb_p = cv2.imencode('.png', alb, [cv2.IMWRITE_PNG_COMPRESSION, 7])
+    _, mr_p = cv2.imencode('.png', mr, [cv2.IMWRITE_PNG_COMPRESSION, 7])
+    alb_bytes, mr_bytes = alb_p.tobytes(), mr_p.tobytes()
+    os.makedirs('work/cache', exist_ok=True)
+    tmp = f'{cf}.{os.getpid()}.npz'
+    sk = list(shear)
+    np.savez(
+        tmp,
+        N=N,
+        keep=keep,
+        W_help=W_help,
+        names=np.array(names),
+        on_k=np.array(list(on)),
+        on_v=np.array(list(on.values())),
+        shear_k=np.array(sk),
+        shear_v=np.stack([shear[k] for k in sk]) if sk else np.zeros((0, 4, 4)),
+        alb_png=np.frombuffer(alb_bytes, np.uint8),
+        mr_png=np.frombuffer(mr_bytes, np.uint8),
+    )
+    os.replace(tmp, cf)
+    return N, keep, W_help, names, on, shear, alb_bytes, mr_bytes
 
 
 def export(name, out, hair=None, cap=None):
@@ -191,13 +275,8 @@ def export(name, out, hair=None, cap=None):
     B = Bin()
     g = B.g
     g.samplers = [Sampler(magFilter=9729, minFilter=9987, wrapS=33071, wrapT=33071)]
-    lab = b.d['lab'][b.TF]
-    hd = b.d['isheadF'][b.TF]
-    thr = crease(r.outfit)(lab, hd)
-    N = plain_face(V, b.T, corner_normals(V, b.T, thr), hd, r.cfg.get('plain_face', {'within': 0.03, 'share': 0.9}))
-    keep = np.linalg.norm(N, axis=2).min(1) > 0.5  # (a face without area has no normal, and a shader makes broken pixels of it)
-    if 'armpit_light' in r.outfit:
-        N = shade(r, V, W, b.T, N, corner_normals, r.outfit['armpit_light'])
+    N, keep, W_help, names, on, shear, alb_png, mr_png = _body_export_cache(name, b, r, V, W)
+    keep = keep.copy()
     if hair:
         h = hair_piece(hair, cap)
         off = r.j['Head'] - h['head']
@@ -212,15 +291,13 @@ def export(name, out, hair=None, cap=None):
         i, inv = weld(P, Nn, UV, Wc)
         return (P[i], Nn[i], UV[i], *top4(Wc[i]), inv.reshape(-1, 3))
 
-    alb = cv2.imread(f'work/look/atlas_{name}.png')
-    mr = cv2.imread(f'work/look/mr_{name}.png')
-    mat = B.material('pilot_body', alb, mr)
+    mat = B.material('pilot_body', alb_png, mr_png)
     tris = int(keep.sum())
     down, low, stay = stored_low(r.cfg, V, W, r.names)
     hides = []
     free = keep.copy()
     real = W
-    W, names, on, shear = joints.helpers(r, V, W)
+    W = W_help
     for arm, sg in ((True, 1), (True, -1), (False, 1), (False, -1)):
         m, P_, D, M = hideaway(r.cfg, V, real, r.names, sg, arm)
         f = free & m[b.T].all(1)

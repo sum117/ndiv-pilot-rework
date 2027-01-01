@@ -19,18 +19,20 @@ def hinge(rig, kind, side):
 
 def bend(rig, side):
     """The side the forearm bends to: read from the clips, as the turn of the forearm against the upper arm."""
-    from scipy.spatial.transform import Rotation as R
     from tools.rig import ual_pose
 
     rest = rig.world()
     u, l = 'upperarm' + side, 'lowerarm' + side
+    inv_u = np.linalg.inv(rest[u])
+    inv_l = np.linalg.inv(rest[l])
     x = unit(rig.j['hand' + side] - rig.j[l])
     s = np.zeros(3)
     for clip in ('Jog_Fwd_Loop', 'Walk_Loop', 'Sitting_Idle_Loop', 'Idle_Loop'):
         for t in (0, 0.15, 0.3, 0.45, 0.6):
             M = ual_pose(rig, clip, t)
-            G = lambda b: (M[b] @ np.linalg.inv(rest[b]))[:3, :3]
-            s += (G(u).T @ G(l)) @ x - x
+            Gu = (M[u] @ inv_u)[:3, :3]
+            Gl = (M[l] @ inv_l)[:3, :3]
+            s += (Gu.T @ Gl) @ x - x
     return s
 
 
