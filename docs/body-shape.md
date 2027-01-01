@@ -11,7 +11,7 @@ The places where a body needs care once it moves: shoulders, joints, armpits, an
 Plain skinning mixes two bone poses in a straight line, which thins every bent joint: a knee in the run lost half its volume. `tools/joints.py` gives elbow, knee and hip two helper bones each, 12 in all. A helper sits on a real bone and never moves against it, so no clip and no code has to know it. Its bind matrix shears the joint along the limb, one helper forwards, the other back. At rest they cancel (the rest pose moves by less than 1e-12). When the joint bends, what is left of the two pushes the outer side out by `k sin(angle/2)`, which is what the mixing takes away.
 
 - `joint_volume` in `body.json` holds `k`: elbow and knee .55, hip .3 by default. More than .65 gives a knee a lump.
-- `helpers()` runs only at the export of a body or a jacket. Every other tool works with the 65 real bones. Cloth over a joint gets the same shear round the same point, so a sleeve stays outside the arm.
+- `helpers()` runs only at the export of a body or a jacket. Every other tool works with the 65 real bones. Cloth over a joint gets the same shear round the same point, so a sleeve stays outside the arm. The dog and the frog wear the male jackets and have no helper bones, so the import script of the jackets (`tools/jacket_binds.gd`) ties each helper's weights to the real bone under it. The shear is in the bind matrix and stays.
 - `./py -W ignore tools/joints.py female_casual` prints the volume before and after.
 - The shoulder is a ball and bends in every direction, so one pair of shears does not cover it. An arm raised above the shoulder still loses volume there.
 

@@ -19,6 +19,7 @@ CLIPS = [
     for c in ('ual/UAL1_Standard.glb', 'ual2/UAL2.glb', 'hand/UAL_Hand.glb', 'hand/UAL_Smoke.glb', 'hand/UAL_Drill.glb')
 ]
 DANCE = 'assets/anim/dance'
+BINDS = 'jacket_binds.gd'  # (the jackets' import script)
 SHADERS = ['set4_skin', 'set4_hair_tint']  # (the game's own two, with the pilots' cel light added)
 
 
@@ -166,6 +167,7 @@ def main(out, release=None):
         )
         res += [a, m]
     cuts = {}
+    shutil.copy(f'{ROOT}/tools/{BINDS}', f'{PRJ}/{BINDS}')
     W = 'assets/wardrobe/jackets/' + project.mod()['id']
     os.makedirs(f'{PRJ}/{W}', exist_ok=True)
     for j, p, pre in project.jackets():
@@ -174,7 +176,7 @@ def main(out, release=None):
         open(f'{PRJ}/{a}.import', 'w').write(
             '[remap]\n\nimporter="scene"\nimporter_version=1\ntype="PackedScene"\n\n[deps]\n\n'
             + f'source_file="res://{a}"\n\n'
-            + glb.replace('_subresources={}', own)
+            + glb.replace('_subresources={}', own).replace('import_script/path=""', f'import_script/path="res://{BINDS}"')
         )
         res.append(a)
         cuts.setdefault('jacket_' + j, {})[pre] = 'res://' + a

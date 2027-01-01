@@ -2,6 +2,10 @@
 
 Each version is a tag and a [release](https://github.com/sum117/ndiv-pilot-rework/releases) with the finished zip and its virus scan.
 
+## Unreleased
+
+- The jackets fit the dog and the frog. In v1 their sleeves and hems were pulled to the floor
+
 ## v1 (2026-12-31)
 
 First release, for version 0.8 of the game.
