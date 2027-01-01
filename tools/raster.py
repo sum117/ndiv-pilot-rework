@@ -1,4 +1,32 @@
-import numpy as np, cv2
+import ctypes as ct, os, subprocess, numpy as np, cv2
+
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_LIB = None
+
+
+def native_lib():
+    """Compiles and caches tools/native/draw.c into work/cache/draw.so, or returns None if gcc is absent."""
+    global _LIB
+    if _LIB is not None:
+        return _LIB or None
+    so, src = f'{_ROOT}/work/cache/draw.so', f'{_ROOT}/tools/native/draw.c'
+    try:
+        if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src):
+            os.makedirs(f'{_ROOT}/work/cache', exist_ok=True)
+            t = f'{so}.{os.getpid()}'
+            subprocess.run(['gcc', '-O3', '-march=native', '-shared', '-fPIC', src, '-o', t, '-lm'], check=True)
+            os.replace(t, so)
+        lib = ct.CDLL(so)
+        if not hasattr(lib, 'draw_f64'):
+            t = f'{so}.{os.getpid()}'
+            subprocess.run(['gcc', '-O3', '-march=native', '-shared', '-fPIC', src, '-o', t, '-lm'], check=True)
+            os.replace(t, so)
+            lib = ct.CDLL(so)
+        _LIB = lib
+        return lib
+    except (OSError, subprocess.CalledProcessError):
+        _LIB = False
+        return None
 
 
 def raster(P2, shape, depth=None):
@@ -6,6 +34,13 @@ def raster(P2, shape, depth=None):
     I = np.full(shape, -1, np.int32)
     B = np.zeros((h, w, 3), np.float32)
     Z = np.full(shape, -1e9, np.float32)
+    lib = native_lib()
+    if lib is not None:
+        P = np.ascontiguousarray(P2, np.float64)
+        D = np.ascontiguousarray(depth, np.float64) if depth is not None else None
+        p = lambda a: a.ctypes.data_as(ct.c_void_p)
+        lib.draw_f64(w, h, ct.c_long(len(P)), p(P), p(D) if D is not None else ct.c_void_p(0), p(I), p(B), p(Z))
+        return I, B, Z
     for t in range(len(P2)):
         p = P2[t]
         x0, y0 = np.floor(p.min(0) - 0.5).astype(int)
@@ -38,15 +73,29 @@ class Body:
         s.V = d['V']
         Fi, Fn, uv = d['Fi'], d['Fn'], d['uv']
         st = np.r_[0, np.cumsum(Fn)[:-1]]
-        T = []
-        TL = []
-        TF = []
-        for f, (a, k) in enumerate(zip(st, Fn)):
-            for q in range(1, k - 1):
-                T.append((Fi[a], Fi[a + q], Fi[a + q + 1]))
-                TL.append((a, a + q, a + q + 1))
-                TF.append(f)
-        s.T, s.TL, s.TF = np.array(T), np.array(TL), np.array(TF)
+        if len(Fn) and (Fn == 3).all():
+            s.T = Fi.reshape(-1, 3)
+            s.TL = np.arange(len(Fi)).reshape(-1, 3)
+            s.TF = np.arange(len(Fn))
+        elif len(Fn) and (Fn <= 4).all() and (Fn >= 3).all():
+            # Vectorized fan triangulation for mixed tri/quad meshes in original face order
+            nt = Fn - 2
+            tf = np.repeat(np.arange(len(Fn)), nt)
+            off = np.arange(len(tf)) - np.repeat(np.r_[0, np.cumsum(nt)[:-1]], nt)
+            a = st[tf]
+            s.TL = np.stack([a, a + 1 + off, a + 2 + off], 1)
+            s.T = Fi[s.TL]
+            s.TF = tf
+        else:
+            T = []
+            TL = []
+            TF = []
+            for f, (a, k) in enumerate(zip(st, Fn)):
+                for q in range(1, k - 1):
+                    T.append((Fi[a], Fi[a + q], Fi[a + q + 1]))
+                    TL.append((a, a + q, a + q + 1))
+                    TF.append(f)
+            s.T, s.TL, s.TF = np.array(T), np.array(TL), np.array(TF)
         s.UV = uv[s.TL]
         s.fn = np.cross(s.V[s.T[:, 1]] - s.V[s.T[:, 0]], s.V[s.T[:, 2]] - s.V[s.T[:, 0]])
         vn = np.zeros_like(s.V)
