@@ -2,7 +2,7 @@
 and is cut at hem, cuffs, neck and front. So it keeps the outline of whoever wears it, and it bends with the same weights.
 jacket.py female_casual bomber out.glb [preview.png]        styles are in jackets/<style>.json, lengths in metres on the female body"""
 
-import sys, json, os, glob, numpy as np, cv2, igl, fast_simplification
+import hashlib, sys, json, os, glob, numpy as np, cv2, igl, fast_simplification
 
 sys.path.insert(0, __file__.rsplit('/', 2)[0])
 from scipy import ndimage as nd
@@ -41,7 +41,6 @@ class Wearer:
     def __init__(s, id):
         s.id = id
         s.rig = r = PilotRig(s.id)
-        s.V, s.W = weights(s.id, r)
         d = np.load(f'work/body/{s.id}.npz')
         s.V0 = d['V']
         from tools.raster import Body
@@ -51,14 +50,42 @@ class Wearer:
         s.UV = b.UV * [1, -1] + [0, 1]
         s.hd = d['ishead']
         s.names = r.names
+        half = AX[0] >= -1e-9
+        X = np.stack(np.meshgrid(AX[0][half], AX[1], AX[2], indexing='ij'), -1)
+        s.half = half
+        s.X = X
+        h = hashlib.sha256()
+        td = os.path.dirname(os.path.abspath(__file__))
+        for fn in ('jacket.py', 'rig.py', 'shoulder.py', 'armpit.py', 'iron.py', 'raster.py'):
+            h.update(open(os.path.join(td, fn), 'rb').read())
+        h.update(open(f'work/body/{s.id}.npz', 'rb').read())
+        h.update(json.dumps(r.cfg, sort_keys=True).encode())
+        h.update(json.dumps(r.outfit, sort_keys=True).encode())
+        for bn in r.names:
+            h.update(np.asarray(r.j0[bn], np.float64).tobytes())
+            h.update(np.asarray(r.G0[bn], np.float64).tobytes())
+        MV = r.van.fk()
+        for bn in r.names:
+            h.update(np.asarray(MV[r.van.idx[bn]], np.float64).tobytes())
+        cf = f'work/cache/wearer_{h.hexdigest()[:20]}.npz'
+        if os.path.exists(cf):
+            r.relax_hands()
+            r.a_pose()
+            c_ = np.load(cf)
+            s.V, s.W, s.isarm, s.ft, s.fa, s.skin, s.fh, s.s = (c_[k] for k in ('V', 'W', 'isarm', 'ft', 'fa', 'skin', 'fh', 's'))
+            s.j = r.j
+            A, B, C = (s.j[k] for k in ('upperarm_l', 'lowerarm_l', 'hand_l'))
+            s.arm = (A, B, C)
+            s.L1 = np.linalg.norm(B - A)
+            s.L = s.L1 + np.linalg.norm(C - B)
+            return
+        s.V, s.W = weights(s.id, r)
         s.j = r.j
         arm = np.array([k.startswith(('upperarm', 'lowerarm', 'hand')) or k.split('_')[0] in FIN for k in r.names])
         s.isarm = s.W[:, arm].sum(1) > 0.5
         hf = s.hd[s.T].all(1)
         af = s.isarm[s.T].sum(1) >= 2
         left = s.V[s.T][:, :, 0].mean(1) > 0
-        half = AX[0] >= -1e-9
-        X = np.stack(np.meshgrid(AX[0][half], AX[1], AX[2], indexing='ij'), -1)
         q = X[::2, ::2, ::2]
         f = lambda F, V=s.V: nd.zoom(
             igl.signed_distance(q.reshape(-1, 3), V, F.astype(np.int64), sign_type=igl.SIGNED_DISTANCE_TYPE_FAST_WINDING_NUMBER)[0].reshape(
@@ -72,14 +99,16 @@ class Wearer:
         s.ft = f(s.T[~af & ~hf | (hf & neck)])
         s.fa = f(s.T[af & ~hf & left])
         s.skin = f(s.T[~hf])
-        s.half = half
-        s.X = X
         s.hull()
         A, B, C = (s.j[k] for k in ('upperarm_l', 'lowerarm_l', 'hand_l'))
         s.arm = (A, B, C)
         s.L1 = np.linalg.norm(B - A)
         s.L = s.L1 + np.linalg.norm(C - B)
         s.s = s.along(X)
+        os.makedirs('work/cache', exist_ok=True)
+        tmp = f'{cf}.{os.getpid()}.npz'
+        np.savez(tmp, V=s.V, W=s.W, isarm=s.isarm, ft=s.ft, fa=s.fa, skin=s.skin, fh=s.fh, s=s.s)
+        os.replace(tmp, cf)
 
     def along(s, P):
         """Metres down the arm from the shoulder joint, 1.0 of s.L is the wrist."""
@@ -328,6 +357,7 @@ class Shell:
     def __init__(s, w, c):
         s.w, s.c = w, c
         F, ft, fa = grow(w, c)
+        s._grow = (F, ft, fa)
         s.F = F
         V, T, _, _ = marching_cubes(F, 0, spacing=(G,) * 3)
         V = V + LO
@@ -410,11 +440,11 @@ def place(box, u, v):
 
 
 class Jacket(Shell):
-    def __init__(s, w, c):
+    def __init__(s, w, c, need_move=True):
         super().__init__(w, c)
         s.parts = []
         s.A1 = c['cuff'] * w.L + 0.012
-        F, ft, fa = grow(w, c)
+        F, ft, fa = s._grow
         sm = lambda f: nd.gaussian_filter(f, 2.5)
         s.ft, s.fa = sm(ft), sm(fa)
         seam = s.seam(s.V)
@@ -451,7 +481,7 @@ class Jacket(Shell):
         s.N = np.concatenate([p['N'] for p in s.parts])
         s.at = np.concatenate([p['at'] for p in s.parts])
         s.part = np.concatenate([[p['name']] * len(p['T']) for p in s.parts])
-        if c.get('drawing'):
+        if c.get('drawing') and need_move:
             # where each point of the trunk is in the drawing's pose
             s.trunk = np.concatenate([[p['name'] == 'trunk'] * len(p['V']) for p in s.parts])
             f = w.T[~w.hd[w.T].all(1) & (w.isarm[w.T].sum(1) == 0)]
@@ -841,7 +871,7 @@ def fur(seed=8):
     return np.clip(f(5.0) * 0.7 + f(2.2) * 0.35, -1.6, 1.6) / 1.6
 
 
-def paint(s):
+def paint(s, need_albedo=True):
     """Albedo, roughness and metal, and a normal picture, from the style's list of layers. Every condition is a sum over named distances in metres."""
     c, w = s.c, s.w
     uv = s.UV[s.T]
@@ -922,59 +952,60 @@ def paint(s):
             keep[m] = 1 - l['flat']
         if 'ridge' in l:
             hx += m * ev(l['ridge'])
-        if 'line' in l:
-            d = np.abs(ev(l['line']))
-            mul *= 1 - m * (1 - l.get('dark', 0.55)) * (1 - S(l.get('width', 0.0012) * 0.6, l.get('width', 0.0012) * 1.6, d))
-        if 'light' in l:
-            dv += m * ev(l['light'])
-        if 'stamp' in l:
-            im = stamps(l['stamp'], l['colors'])
-            u = (ev(l['u']) / l['size'][0] + 0.5) * 256
-            v = (0.5 - ev(l['v']) / l['size'][1]) * 256
-            g = m & (u > 0) & (u < 255) & (v > 0) & (v < 255)
-            t = cv2.remap(im, u[g].astype(np.float32)[:, None], v[g].astype(np.float32)[:, None], cv2.INTER_LINEAR)[:, 0]
-            o = over[g]
-            al = t[:, 3:] / 255
-            over[g] = np.c_[o[:, :3] * (1 - al) + t[:, :3] * al, np.maximum(o[:, 3:], t[:, 3:])]
+        if need_albedo:
+            if 'line' in l:
+                d = np.abs(ev(l['line']))
+                mul *= 1 - m * (1 - l.get('dark', 0.55)) * (1 - S(l.get('width', 0.0012) * 0.6, l.get('width', 0.0012) * 1.6, d))
+            if 'light' in l:
+                dv += m * ev(l['light'])
+            if 'stamp' in l:
+                im = stamps(l['stamp'], l['colors'])
+                u = (ev(l['u']) / l['size'][0] + 0.5) * 256
+                v = (0.5 - ev(l['v']) / l['size'][1]) * 256
+                g = m & (u > 0) & (u < 255) & (v > 0) & (v < 255)
+                t = cv2.remap(im, u[g].astype(np.float32)[:, None], v[g].astype(np.float32)[:, None], cv2.INTER_LINEAR)[:, 0]
+                o = over[g]
+                al = t[:, 3:] / 255
+                over[g] = np.c_[o[:, :3] * (1 - al) + t[:, :3] * al, np.maximum(o[:, 3:], t[:, 3:])]
     K = np.ones((SIZE, SIZE))
     K[on] = keep
     H *= cv2.GaussianBlur(K.astype(np.float32), (0, 0), 2)
     Hx[on] = hx
-    far = cv2.distanceTransform((~on).astype(np.uint8), cv2.DIST_L2, 3)
     H += Hx
     px = 0.0011
     gu, gv = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) / (2 * px), (np.roll(H, 1, 0) - np.roll(H, -1, 0)) / (2 * px)
-    g = 0.62 - (gv[on] * 0.75 + gu[on] * 0.25) * c.get('fold_light', 0.9)
-    fa, ft = sample(s.fa, P), sample(s.ft, P)
-    g -= env['trunk'] * 0.22 * (1 - S(0.015, 0.07, fa))
-    g -= env['sleeve'] * 0.18 * (1 - S(0.02, 0.07, ft))
-    g -= (env['trunk'] | env['sleeve']) * 0.20 * (1 - S(0.0, 0.022, neck))
-    g += dv
-    A = np.array([[mats[k][q] for q in ('shade', 'base', 'light')] for k in names], float)
-    sh, ba, li = A[M, 0], A[M, 1], A[M, 2]
-    t = S(0.36, 0.52, g)[:, None]
-    h = S(0.74, 0.90, g)[:, None]
-    C = (sh + (ba - sh) * t) * (1 - h) + li * h
-    al = over[:, 3:] / 255
-    C = C * (1 - al) + over[:, :3] * (0.80 + 0.20 * t) * al
-    C = np.clip(C * mul[:, None], 0, 255)
-    if c.get('drawing'):
-        d = env['trunk'] | env['sleeve']
-        mv = (s.move[s.T[ti]] * b).sum(1)
-        near = P[env['sleeve'] & (env['seam'] < 0.0025)]
-        ds = cKDTree(near).query(P)[0]
-        got = c['drawing'].paint(s, P + mv, part, th, a, phi, c, ds)
-        C[d] = (got * (1 - 0.45 * (1 - S(0.0007, 0.0022, env['seam'])))[:, None])[d]
-        for l in c.get('over_drawing', []):
-            m = ev(l['if']).astype(bool) & d
-            k = np.clip((l['width'] / 2 - np.abs(ev(l['stripe']))) / 0.0012 + 0.5, 0, 1) * m
-            C = C * (1 - k[:, None]) + np.array(l['color'], float) * (1 - 0.18 * (1 - t)) * k[:, None]
-        H[on] = np.where(d, 0, H[on])
-        if 'collar_drawn' in c:
-            d = env['collar']
-            C[d] = c['drawing'].paint_collar(cu[d], cv[d], c)
-    alb = np.zeros((SIZE, SIZE, 3))
-    alb[on] = C
+    if need_albedo:
+        g = 0.62 - (gv[on] * 0.75 + gu[on] * 0.25) * c.get('fold_light', 0.9)
+        fa, ft = sample(s.fa, P), sample(s.ft, P)
+        g -= env['trunk'] * 0.22 * (1 - S(0.015, 0.07, fa))
+        g -= env['sleeve'] * 0.18 * (1 - S(0.02, 0.07, ft))
+        g -= (env['trunk'] | env['sleeve']) * 0.20 * (1 - S(0.0, 0.022, neck))
+        g += dv
+        A = np.array([[mats[k][q] for q in ('shade', 'base', 'light')] for k in names], float)
+        sh, ba, li = A[M, 0], A[M, 1], A[M, 2]
+        t = S(0.36, 0.52, g)[:, None]
+        h = S(0.74, 0.90, g)[:, None]
+        C = (sh + (ba - sh) * t) * (1 - h) + li * h
+        al = over[:, 3:] / 255
+        C = C * (1 - al) + over[:, :3] * (0.80 + 0.20 * t) * al
+        C = np.clip(C * mul[:, None], 0, 255)
+        if c.get('drawing'):
+            d = env['trunk'] | env['sleeve']
+            mv = (s.move[s.T[ti]] * b).sum(1)
+            near = P[env['sleeve'] & (env['seam'] < 0.0025)]
+            ds = cKDTree(near).query(P)[0]
+            got = c['drawing'].paint(s, P + mv, part, th, a, phi, c, ds)
+            C[d] = (got * (1 - 0.45 * (1 - S(0.0007, 0.0022, env['seam'])))[:, None])[d]
+            for l in c.get('over_drawing', []):
+                m = ev(l['if']).astype(bool) & d
+                k = np.clip((l['width'] / 2 - np.abs(ev(l['stripe']))) / 0.0012 + 0.5, 0, 1) * m
+                C = C * (1 - k[:, None]) + np.array(l['color'], float) * (1 - 0.18 * (1 - t)) * k[:, None]
+            H[on] = np.where(d, 0, H[on])
+            if 'collar_drawn' in c:
+                d = env['collar']
+                C[d] = c['drawing'].paint_collar(cu[d], cv[d], c)
+    elif c.get('drawing'):
+        H[on] = np.where(env['trunk'] | env['sleeve'], 0, H[on])
     mr = np.zeros((SIZE, SIZE, 3))
     mr[on] = np.c_[
         np.full(n, 128),
@@ -986,9 +1017,14 @@ def paint(s):
     nn[~on] = [0, 0, 1]
     # bleed the borders outwards
     i = nd.distance_transform_edt(~on, return_distances=False, return_indices=True)
-    alb = alb[i[0], i[1]]
     mr = mr[i[0], i[1]]
-    return alb.astype(np.uint8), mr.astype(np.uint8), ((nn * 0.5 + 0.5) * 255).round().astype(np.uint8)
+    if need_albedo:
+        alb = np.zeros((SIZE, SIZE, 3))
+        alb[on] = C
+        alb = alb[i[0], i[1]].astype(np.uint8)
+    else:
+        alb = None
+    return alb, mr.astype(np.uint8), ((nn * 0.5 + 0.5) * 255).round().astype(np.uint8)
 
 
 def export(s, out, pics):
@@ -1035,7 +1071,7 @@ def look_up(style, body):
     return {**look_up(like, body), **c} if like else c
 
 
-def build(id, style):
+def build(id, style, need_albedo=True):
     """The cut jacket and its pictures: from the style's layers and the drawing, as they are before the surface is drawn again."""
     b = project.split(id)[0]
     c = look_up(style, b)
@@ -1043,14 +1079,16 @@ def build(id, style):
     if os.path.exists(f'{project.ROOT}/pilots/{b}/refs/jacket_{style}/left_side.png'):
         c['drawing'] = jacket_drawing.Drawing(f'{b}_casual', style, c)
         c = c['drawing'].fit(c, w)
-    s = Jacket(w, c)
-    return s, paint(s)
+    s = Jacket(w, c, need_move=need_albedo)
+    return s, paint(s, need_albedo=need_albedo)
 
 
 def main(id, style, out, look=None):
-    s, pics = build(id, style)
-    f = f'{project.ROOT}/work/look/jacket_{project.split(id)[0]}_{style}.png'
-    if os.path.exists(f) and glob.glob(f'{project.ROOT}/pilots/{project.split(id)[0]}/drawn/jacket_{style}/*.jpg'):
+    b = project.split(id)[0]
+    f = f'{project.ROOT}/work/look/jacket_{b}_{style}.png'
+    has_drawn = os.path.exists(f) and bool(glob.glob(f'{project.ROOT}/pilots/{b}/drawn/jacket_{style}/*.jpg'))
+    s, pics = build(id, style, need_albedo=not has_drawn)
+    if has_drawn:
         pics = (cv2.imread(f)[:, :, ::-1], *pics[1:])  # the surface drawn again (tools/redraw.py)
     export(s, out, pics)
     print(style, 'on', id, 'triangles', len(s.T))

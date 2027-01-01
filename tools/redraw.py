@@ -182,6 +182,7 @@ def bake(J, b, st, base, views=None, old=False):
     T = np.r_[w.T, J.T + len(w.V)]
     n = len(w.T)
     outer = ~np.isin(part, ('lining', 'rim'))
+    bare = cv2.imread(f'{ROOT}/work/look/atlas_{w.id}.png')[..., ::-1]
     for v in views or VIEWS:
         f = f'{d}/{v}.jpg'
         if not os.path.exists(f):
@@ -195,7 +196,6 @@ def bake(J, b, st, base, views=None, old=False):
         mine &= ~np.isin(J.part, ('lining', 'rim'))[own]
         jump = nd.maximum_filter(np.where(II >= 0, Z, -9), 3) - nd.minimum_filter(np.where(II >= 0, Z, -9), 3) > 0.012
         good = nd.binary_erosion(mine & ~jump, iterations=2, border_value=0)
-        bare = cv2.imread(f'{ROOT}/work/look/atlas_{w.id}.png')[..., ::-1]
         m = (II >= 0) & (II < n)
         q = (w.UV[np.where(m, II, 0)] * BB[..., None]).sum(2)
         c = bare[
