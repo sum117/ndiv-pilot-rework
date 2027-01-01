@@ -24,7 +24,8 @@ class Figure:
         M = r.fk()
         s.rest = np.stack([M[j] for j in r.joints])
         s.shear = np.tile(np.eye(4), (s.n, 1, 1))
-        P, F, W, C = [], [], [], []
+        P, F, W = [], [], []
+        s._c_parts = []
         n = 0
         for nd in g.nodes:
             if nd.mesh is None or nd.skin is None or (not hair and 'hair' in (nd.name or '')):
@@ -55,7 +56,7 @@ class Figure:
                 P.append(np.einsum('ij,jkl,il->ik', D, A[:, :3], p))
                 W.append(D)
                 F.append(acc(g, q.indices).reshape(-1, 3).astype(int) + n)
-                C.append(s.colour(g, q, F[-1] - n))
+                s._c_parts.append((q, F[-1] - n))
                 n += len(p)
         s.V = np.concatenate(P)
         s.W = np.concatenate(W)
@@ -68,7 +69,9 @@ class Figure:
         s.V, s.W, s.F = u, m / c, i[s.F]
         ok = (s.F[:, 0] != s.F[:, 1]) & (s.F[:, 1] != s.F[:, 2]) & (s.F[:, 0] != s.F[:, 2])
         s.F = s.F[ok]
-        s.C = np.concatenate(C)[ok]
+        s._c_ok = ok
+        s._C = None
+        s._part_cache = {}
         s.inv = np.linalg.inv(s.rest) @ s.shear
         s.Ws = sp.csr_matrix(s.W)
         s.Vh = np.c_[s.V, np.ones(len(s.V))]
@@ -78,6 +81,13 @@ class Figure:
         t = np.isin(s.top, ('pelvis', 'spine', 'thigh', 'calf', 'neck'))
         s.trunk = s.F[t[s.F].all(1)]
         s.sole = np.flatnonzero(np.isin(s.top, ('foot', 'ball')) & (s.V[:, 1] < 0.03))
+
+    @property
+    def C(s):
+        if s._C is None:
+            g = s.r.g
+            s._C = np.concatenate([s.colour(g, q, f) for q, f in s._c_parts])[s._c_ok]
+        return s._C
 
     def colour(s, g, q, F):
         """The picture's colour in the middle of each triangle (for clip_sheet.py)."""
@@ -105,7 +115,15 @@ class Figure:
 
     def part(s, A, i=None):
         """A: every bone's turn and move from the rest pose. i: only these points."""
-        W, V = (s.Ws, s.Vh) if i is None else (s.Ws[i], s.Vh[i])
+        if i is None:
+            W, V = s.Ws, s.Vh
+        else:
+            k = id(i)
+            cached = s._part_cache.get(k)
+            if cached is None or cached[0] is not i:
+                cached = (i, s.Ws[i], s.Vh[i])
+                s._part_cache[k] = cached
+            _, W, V = cached
         return ((W @ A.reshape(-1, 12)).reshape(-1, 3, 4) * V[:, None]).sum(2)
 
 
@@ -129,7 +147,15 @@ class Wall:
         s.F = np.asfortranarray(F, np.int64)
         s.tree = igl.AABB()
         s.tree.init(s.P, s.F)
-        n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+        a, b, e = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]
+        s._a = a
+        s._v0 = b - a
+        s._v1 = e - a
+        s._d00 = (s._v0 * s._v0).sum(1)
+        s._d01 = (s._v0 * s._v1).sum(1)
+        s._d11 = (s._v1 * s._v1).sum(1)
+        s._inv_q = 1.0 / (s._d00 * s._d11 - s._d01 * s._d01 + 1e-18)
+        n = np.cross(s._v0, s._v1)
         s.vn = np.zeros_like(P)
         [np.add.at(s.vn, F[:, k], n) for k in range(3)]
         s.vn /= np.linalg.norm(s.vn, axis=1, keepdims=True) + 1e-12
@@ -137,12 +163,13 @@ class Wall:
     def __call__(s, Q):
         d, i, c = s.tree.squared_distance(s.P, s.F, np.asfortranarray(Q))
         T = s.F[i]
-        a, b, e = (s.P[T[:, k]] for k in range(3))
-        v0, v1, v2 = b - a, e - a, c - a
-        d00, d01, d11, d20, d21 = ((x * y).sum(1) for x, y in ((v0, v0), (v0, v1), (v1, v1), (v2, v0), (v2, v1)))
-        q = d00 * d11 - d01 * d01 + 1e-18
-        v = (d11 * d20 - d01 * d21) / q
-        w = (d00 * d21 - d01 * d20) / q
+        v0, v1, v2 = s._v0[i], s._v1[i], c - s._a[i]
+        d00, d01, d11 = s._d00[i], s._d01[i], s._d11[i]
+        d20 = (v2 * v0).sum(1)
+        d21 = (v2 * v1).sum(1)
+        inv_q = s._inv_q[i]
+        v = (d11 * d20 - d01 * d21) * inv_q
+        w = (d00 * d21 - d01 * d20) * inv_q
         n = (1 - v - w)[:, None] * s.vn[T[:, 0]] + v[:, None] * s.vn[T[:, 1]] + w[:, None] * s.vn[T[:, 2]]
         d = np.sqrt(d)
         d = np.where(((Q - c) * n).sum(1) < 0, d, -d)
