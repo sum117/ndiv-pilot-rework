@@ -1,21 +1,16 @@
 """Finished GLBs as the game shows them: its pose corrections, its tucking under a jacket, any clip and moment. Fast, for checks and sheets.
 gamelook.py out.png "pilot.glb[+jacket.glb]" "Clip@time,yaw[,pitch,x,y,z,span]" ...      rest@0 is the rest pose; W=400 H=520 cell size; files without a folder are taken from out/"""
 
-import sys, os, functools, subprocess, ctypes as ct, numpy as np, cv2
+import sys, os, functools, ctypes as ct, numpy as np, cv2
 
 ROOT = __file__.rsplit('/', 2)[0]
 sys.path.insert(0, ROOT)
 from types import SimpleNamespace as NS
 from tools.gltfrig import Rig, acc
 from tools.armcheck import game_pose, hips
+from tools.raster import native_lib
 
-so, src = f'{ROOT}/work/cache/draw.so', f'{ROOT}/tools/native/draw.c'
-if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src):
-    os.makedirs(f'{ROOT}/work/cache', exist_ok=True)
-    t = f'{so}.{os.getpid()}'
-    subprocess.run(['gcc', '-O3', '-march=native', '-shared', '-fPIC', src, '-o', t, '-lm'], check=True)
-    os.replace(t, so)
-LIB = ct.CDLL(so)
+LIB = native_lib()
 
 
 def raster(P, w, h):
