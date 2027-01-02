@@ -67,11 +67,14 @@ def setup(f):
     f.hands = np.flatnonzero(f.top == 'hand')
     f.fores = np.flatnonzero(f.top == 'lowerarm')
     f.ups = np.flatnonzero(up)
+    f.probes = np.r_[f.hands, f.fores, f.ups]
+    f.trunk_vi, inv = np.unique(f.trunk, return_inverse=True)
+    f.trunk_f = inv.reshape(-1, 3)
     f.vol0 = {k: cone(f.V, t, f.rest[b, :3, 3]) for k, (b, t) in f.jp.items()}
     f.base = {}
     for k in ('hands', 'fores', 'ups'):
         q = getattr(f, k)
-        f.base[k] = np.maximum(inside(f.V, f.trunk, f.V[q])[0], 0)
+        f.base[k] = np.maximum(inside(f.V[f.trunk_vi], f.trunk_f, f.V[q])[0], 0)
     return f
 
 
@@ -105,10 +108,10 @@ def take(a):
     low = np.zeros(n)
     lowb = np.zeros(n)
     soles = {s: [] for s in SIDES}
+    Q = f.probes
     for i in range(n):
         P = f.skin(G[i])
-        Q = np.r_[f.hands, f.fores, f.ups]
-        d, c, fi = inside(P, f.trunk, P[Q])
+        d, c, fi = inside(P[f.trunk_vi], f.trunk_f, P[Q])
         at = 0
         for k in dep:
             q = getattr(f, k)
@@ -189,7 +192,11 @@ def measure(dump, cases=None, models=None):
         if (not cases or e['case'] in cases) and (not models or e['model'] in models) and not e['missing'] and e['frames']
     ]
     J.sort(key=lambda j: j[0]['model'])
-    with ProcessPoolExecutor(6) as ex:
+    for m in sorted({j[0]['model'] for j in J}):
+        fig(m)
+    if len(J) <= 1:
+        return [take(j) for j in J]
+    with ProcessPoolExecutor(min(6, len(J))) as ex:
         return list(ex.map(take, J, chunksize=3))
 
 
