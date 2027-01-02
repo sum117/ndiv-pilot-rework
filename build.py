@@ -23,10 +23,45 @@ def edge(rule, outs, ins, deps='', arg='', name=''):
     out.append(f'build {outs}: {rule} {ins} | {deps}\n  arg = {arg}\n  in_name = {name or arg}\n')
 
 
+def _cpu_budget():
+    if env_j := os.environ.get('NDIV_JOBS'):
+        return max(1, int(env_j))
+    try:
+        avail = len(os.sched_getaffinity(0))
+    except AttributeError:
+        avail = os.cpu_count() or 4
+    try:
+        cg = ''
+        for line in open('/proc/self/cgroup'):
+            if line.startswith('0::'):
+                cg = line.strip().split(':', 2)[2].lstrip('/')
+                break
+        cur = os.path.join('/sys/fs/cgroup', cg)
+        while True:
+            p = os.path.join(cur, 'cpu.max')
+            if os.path.exists(p):
+                q, per = open(p).read().split()
+                if q != 'max':
+                    avail = min(avail, max(1, int(q) // int(per)))
+            if cur == '/sys/fs/cgroup' or not cur.startswith('/sys/fs/cgroup/'):
+                break
+            cur = os.path.dirname(cur)
+    except OSError:
+        pass
+    return max(1, avail)
+
+
+BUDGET = _cpu_budget()
+JOBS = min(8, BUDGET)
+BLENDER_THREADS = max(1, min(4, BUDGET // 2 or 1))
+BLENDER_DEPTH = max(1, min(4, BUDGET // BLENDER_THREADS))
+HEAVY_DEPTH = max(1, min(3, BUDGET // 4 or 1))
+WORKERS = max(1, min(4, BUDGET // HEAVY_DEPTH))
+
 blender = lambda script, args: (
-    f'nice blender -b --factory-startup -noaudio -t 4 -P tools/{script}.py -- {args} > $out.log 2>&1 && ! grep -E "Error|Traceback" $out.log'
+    f'nice blender -b --factory-startup -noaudio -t {BLENDER_THREADS} -P tools/{script}.py -- {args} > $out.log 2>&1 && ! grep -E "Error|Traceback" $out.log'
 )
-out.append('builddir = work\npool blender\n  depth = 4\npool heavy\n  depth = 3\n')
+out.append(f'builddir = work\npool blender\n  depth = {BLENDER_DEPTH}\npool heavy\n  depth = {HEAVY_DEPTH}\n')
 rule('mesh', blender('fbx2npz', '$in $out'), 'blender')
 rule('clip', blender('mixamo2npz', '$in $out'), 'blender')
 rule('body', blender('build_body', '$arg'), 'blender')
@@ -46,6 +81,7 @@ rule('coat', 'nice ./py -W ignore tools/coat.py $arg > $out.log', 'heavy')
 rule(
     'clips',
     'nice ./py tools/clip_fit.py work/clips > work/clips.log && ! grep -A9 FAILED work/clips.log && nice ./py tools/clip_library.py work/clips out',
+    'heavy',
 )
 rule('fit', 'nice ./py tools/fit_data.py > $out.log')
 rule('holds', 'nice ./py tools/holds.py > $out.log')
@@ -280,5 +316,14 @@ open('work/build.ninja', 'w').write('\n'.join(out))
 if __name__ == '__main__':
     lock = open('work/build.lock', 'w')
     fcntl.flock(lock, fcntl.LOCK_EX)  # several agents may work here: one build at a time
-    env = {**os.environ, 'OPENBLAS_NUM_THREADS': '1', 'OMP_NUM_THREADS': '1'}
-    sys.exit(subprocess.call(['ninja', '-f', 'work/build.ninja', '-j', '8', *sys.argv[1:]], env=env))
+    env = {
+        **os.environ,
+        'OPENBLAS_NUM_THREADS': '1',
+        'OMP_NUM_THREADS': '1',
+        'MKL_NUM_THREADS': '1',
+        'NUMEXPR_NUM_THREADS': '1',
+        'NDIV_WORKERS': os.environ.get('NDIV_WORKERS', str(WORKERS)),
+    }
+    args = sys.argv[1:]
+    j_args = [] if any(a == '-j' or a.startswith('-j') for a in args) else ['-j', str(JOBS)]
+    sys.exit(subprocess.call(['ninja', '-f', 'work/build.ninja', *j_args, *args], env=env))
