@@ -1,0 +1,59 @@
+{
+ "outfit": {
+  "mesh": "type77",
+  "game": {"switched": true, "studio_holds": false},
+  "head_dz": -0.014,
+  "neck_fit": [0.98, 0.86],
+  "waist": 1.06,
+  "boot_top": 0.235,
+  "hard_edge": 45,
+  "a_pose": {"shoulder_drop": 0.75, "drop_undone": 0.8},
+  "arms_out": {"upperarm": 12, "lowerarm": 16, "hand": 15}
+ },
+ "under": {
+  "like": "type77",
+  "game": {"switched": true},
+  "a_pose": {"shoulder_drop": 0.5, "drop_undone": 0.5},
+  "arms_out": {"upperarm": 7, "lowerarm": 11, "hand": 11},
+  "under_jacket": {"slim": "undersuit", "above": [0.99, 1.03], "cuff": [0.575, 0.6], "neck": [1.47, 1.58], "gap": 0.005}
+ },
+ "paint": {
+  "ramps": {
+   "skin": {"steps": [[0, [92, 48, 44]], [40, [222, 146, 124]], [66, [254, 192, 166]]], "soft": 5},
+   "dark": {"steps": [[0, [13, 12, 16]], [8, [31, 30, 35]], [15, [51, 49, 55]], [30, [86, 86, 89]], [45, [116, 115, 120]]], "soft": 2.4},
+   "white": {"steps": [[0, [116, 116, 131]], [57, [162, 161, 176]], [70, [187, 187, 198]], [85, [243, 242, 247]]], "soft": 3}
+  },
+  "materials": [
+   {"ramp": "skin", "chroma": [18, 999], "hue": [15, 85], "light": [38, 999], "height": [[1.5, 9]], "open": 2},
+   {"ramp": "white", "chroma": [-1, 14], "light": [56.5, 999], "height": [[-1, 1.62]], "open": 1},
+   {"ramp": null, "chroma": [22, 999], "light": [16, 999], "open": 1},
+   {"ramp": "dark", "chroma": [-1, 16], "light": [-1, 56.5], "height": [[-1, 1.62]], "open": 1, "rest": true}
+  ],
+  "accents": {
+   "orange": {"color": [246, 132, 20], "axis": [0.5, 0.86], "full": 62, "min_light": 22},
+   "violet": {"color": [122, 84, 196], "axis": [0.5, -0.87], "full": 44, "min_light": 18}
+  },
+  "roughness": {"skin": 225, "dark": 190, "white": 200},
+  "side_weight": 0.6,
+  "collar": {"ramp": "dark", "above": 1.528, "within": 0.092},
+  "hands": {"ramp": "dark", "from": 0.69},
+  "inner_leg": {"ramp": "dark", "below": 0.86, "except": [0.41, 0.62], "light": [11, 20]},
+  "redraw": {
+   "words": "a pilot suit: glossy black with a dark grey panel on chest and belly, white armour plates on the collar, shoulders, upper back, ribs, forearms and hips, thin white lines, bright orange inlays at the hips and a small violet emblem below the collar",
+   "broken": "ragged and doubled grey shadow lines on the white plates, smeared grey patches on top of the shoulders and the forearms, torn borders of the orange pieces, broken white lines, black smudges",
+   "extra": "Every white plate is plain white with one flat light grey shadow tone and one thin dark even outline. The three small black holes on each shoulder plate stay. The suit is opaque."
+  }
+ },
+ "trim": {
+  "of": "type99",
+  "colours": {
+   "shell": [240, 239, 245],
+   "shell_light": [255, 255, 255],
+   "shell_shade": [176, 175, 189],
+   "glass": [246, 126, 20],
+   "glass_light": [255, 186, 84],
+   "glass_edge": [255, 222, 150],
+   "line": [34, 32, 40]
+  }
+ }
+}

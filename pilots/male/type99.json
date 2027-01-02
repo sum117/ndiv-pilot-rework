@@ -1,0 +1,83 @@
+{
+ "outfit": {
+  "mesh": "type99",
+  "game": {"prefixes": ["mhs_"], "studio_holds": false},
+  "head_dz": -0.012,
+  "neck_fit": [1.0, 0.92],
+  "waist": 1.085,
+  "boot_top": 0.235,
+  "hard_edge": 45,
+  "a_pose": {"shoulder_drop": 0.75, "drop_undone": 0.8},
+  "arms_out": {"upperarm": 9, "lowerarm": 12, "hand": 12}
+ },
+ "under": {
+  "like": "type99",
+  "game": {"prefixes": ["msm_"]},
+  "a_pose": {"shoulder_drop": 0.5, "drop_undone": 0.5},
+  "arms_out": {"upperarm": 7, "lowerarm": 10, "hand": 10},
+  "under_jacket": {"slim": "undersuit", "above": [0.99, 1.03], "cuff": [0.59, 0.615], "neck": [1.48, 1.595], "gap": 0.005}
+ },
+ "paint": {
+  "ramps": {
+   "skin": {"steps": [[0, [92, 48, 44]], [40, [222, 146, 124]], [66, [254, 192, 166]]], "soft": 5},
+   "dark": {
+    "steps": [[0, [13, 14, 20]], [8, [28, 30, 41]], [14.5, [43, 44, 56]], [25, [70, 69, 85]], [35.5, [97, 98, 113]], [48, [138, 138, 152]]],
+    "soft": 2.4
+   },
+   "purple": {"steps": [[0, [62, 64, 108]], [36, [109, 111, 160]], [58, [165, 167, 221]], [78, [204, 206, 244]], [90, [240, 241, 253]]], "soft": 3},
+   "teal": {"steps": [[0, [18, 58, 70]], [27, [38, 96, 110]], [47, [57, 146, 161]], [68, [116, 196, 208]]], "soft": 3}
+  },
+  "materials": [
+   {"ramp": "skin", "chroma": [18, 999], "hue": [15, 85], "light": [38, 999], "height": [[1.5, 9]], "open": 2},
+   {"ramp": "purple", "chroma": [19, 60], "hue": [-77, -52], "light": [30, 999], "height": [[0.9, 1.5]], "open": 1},
+   {"ramp": "purple", "chroma": [-1, 24], "light": [74, 999], "height": [[0.9, 1.45]], "open": 1},
+   {"ramp": "teal", "chroma": [13, 60], "hue": [-168, -112], "light": [16, 70], "height": [[0.9, 1.45]], "open": 1},
+   {"ramp": null, "chroma": [20, 999], "hue": [-172, -108], "light": [70, 999], "open": 1},
+   {"ramp": "dark", "chroma": [-1, 16], "light": [-1, 999], "height": [[-1, 1.62]], "open": 1, "rest": true}
+  ],
+  "accents": {"cyan": {"color": [72, 206, 240], "axis": [-0.77, -0.64], "full": 26, "min_light": 66, "roughness": 90}},
+  "roughness": {"skin": 225, "dark": 190, "purple": 190, "teal": 190},
+  "side_weight": 0.6,
+  "collar": {"ramp": "dark", "above": 1.548, "within": 0.1},
+  "hands": {"ramp": "dark", "from": 0.705},
+  "inner_leg": {"ramp": "dark", "below": 0.86, "except": [0.41, 0.62], "light": [11, 20]},
+  "redraw": {
+   "words": "a pilot suit: light violet muscle panels on chest, belly and spine, teal plates at the ribs, dark blue-grey armour plates on shoulders, collar, arms and hips, small glowing cyan lamps",
+   "broken": "the outer edges of the violet chest panel are torn into rags, the teal rib plates have doubled ragged lines, grey patches with ragged borders on top of the shoulders and arms, scratches on the spine panel",
+   "extra": "The chest panel ends on each side in one smooth clean curve below the armpit with a thin dark line. Each side has three teal plates that overlap like tiles and run from the belly round to the back without a break. The suit is opaque.",
+   "front_boxes": [[-0.2, 1.12, 0.2, 1.5]]
+  }
+ },
+ "trim": {
+  "colours": {
+   "shell": [46, 48, 74],
+   "shell_light": [92, 96, 134],
+   "shell_shade": [27, 28, 46],
+   "glass": [40, 128, 226],
+   "glass_light": [116, 196, 250],
+   "glass_edge": [70, 226, 255],
+   "line": [13, 13, 22]
+  },
+  "parts": [
+   {
+    "kind": "guard",
+    "both": true,
+    "edge": [
+     [0, 1.556, 1.5735, 0.004],
+     [20, 1.5585, 1.576, 0.004],
+     [42, 1.569, 1.598, 0.0045],
+     [54, 1.577, 1.613, 0.006],
+     [57, 1.579, 1.633, 0.0085],
+     [63, 1.584, 1.65, 0.0105],
+     [68, 1.589, 1.676, 0.011],
+     [81, 1.601, 1.686, 0.01],
+     [90, 1.62, 1.67, 0.008]
+    ],
+    "ridge": [[[54, 0.0], [58, 0.35], [64, 0.55], [69, 1.0]]],
+    "glass": [[[67, 0.22], [71, 0.62], [83, 0.72], [88, 0.34], [80, 0.15]]],
+    "clip": {"width": 0.02, "y": [1.545, 1.5765], "thick": 0.008},
+    "light": [[[57, 0.98], [68, 0.98], [65, 0.62], [59, 0.42]]]
+   }
+  ]
+ }
+}

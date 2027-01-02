@@ -61,9 +61,25 @@ def corner_normals(V, T, thr):
     return n.reshape(F, 3, 3), ed, hard
 
 
-def once(V, T, uv, lab, thr, W, flag, gap, longest):
-    """uv: per corner. W, flag: per point. gap: metres the curve may stand off the edge. longest: metres."""
+def ahead(V, hard):
+    """For each point the next one along a ridge: on(a, b) goes from b over a to the corner behind it, or None where the ridge ends or turns off."""
+    by = {}
+    for a, b in hard:
+        by.setdefault(a, []).append(b)
+        by.setdefault(b, []).append(a)
+
+    def on(a, b):
+        d = (V[a] - V[b]) / (np.linalg.norm(V[a] - V[b]) + 1e-15)
+        c = [((V[x] - V[a]) @ d / (np.linalg.norm(V[x] - V[a]) + 1e-15), x) for x in by[a] if x != b]
+        return max(c)[1] if c and max(c)[0] > 0.6 else None
+
+    return on
+
+
+def once(V, T, uv, lab, thr, W, flag, gap, longest, ridges=False):
+    """uv: per corner. W, flag: per point. gap: metres the curve may stand off the edge. longest: metres. ridges: hard edges become curves too, each through its neighbours."""
     cn, ed, hard = corner_normals(V, T, thr)
+    on = ahead(V, hard) if ridges else None
     new = []
     Wn = []
     Fl = []
@@ -79,6 +95,12 @@ def once(V, T, uv, lab, thr, W, flag, gap, longest):
             off = -((d @ n[0]) * n[0] - (d @ n[1]) * n[1]) / 8
             k = np.linalg.norm(off)
             off *= min(1, 0.12 * L / (k + 1e-15))
+        elif ridges:
+            p, n = on(a, b), on(b, a)
+            off = ((V[a] - V[p] if p is not None else V[b] - V[a]) + (V[b] - V[n] if n is not None else V[a] - V[b])) / 16
+            if p is None or n is None:
+                off *= (p is not None) + (n is not None)
+            off *= min(1, 0.15 * L / (np.linalg.norm(off) + 1e-15))
         lim = longest[a] if longest[a] < longest[b] else longest[b]
         if np.linalg.norm(off) > gap or L > lim:
             mid[e] = len(V) + len(new)

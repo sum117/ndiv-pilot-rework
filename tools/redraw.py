@@ -4,6 +4,8 @@ redraw.py draw   female bomber[:left,right] ...     has the missing ones, or the
 redraw.py bake   female bomber ...     the drawn atlas that jacket.py puts on the jacket: work/look/jacket_<body>_<style>.png
 redraw.py look   female bomber ...     the baked jacket from eight sides, in work/redraw/jackets/<body>_<style>/look.png
 redraw.py pilot  female_uniform[:left,right] ...      the same for the clothes of an outfit from the hips up: pilots/<body>/drawn/<outfit>/<view>.jpg, sheet in work/redraw/bodies/<pilot>/look.png
+redraw.py ask    female_uniform     without an image model at hand: writes each picture to draw over and its words to work/redraw/bodies/<pilot>/ask/
+redraw.py take   female_uniform:front new.png ...     takes the picture that came back: measured, aligned and put into pilots/<body>/drawn/<outfit>/
 The pictures belong to the shape: after a change of the cut, views and draw have to run again for that jacket. build.py bakes the pictures as soon as they are there. The jackets over the undersuit share the atlas of the casual ones."""
 
 import sys, os, json, hashlib, subprocess, numpy as np, cv2
@@ -393,7 +395,7 @@ class Pilot:
         s.UV = b.UV * [1, -1] + [0, 1]
         s.N = vnormals(s.V, s.T)
         s.hd = np.load(f'{ROOT}/work/body/{id}.npz')['ishead']
-        s.look = json.load(open(f'{ROOT}/pilots/{s.b}/paint.json'))[s.o].get('redraw', {})
+        s.look = project.paint(id).get('redraw', {})
         s.dir = f'{ROOT}/pilots/{s.b}/drawn/{s.o}'
 
     def pixels(s, P, v):
@@ -648,6 +650,33 @@ def redraw_pilot(id, only=()):
     look_pilot(p, base, d)
 
 
+def painted(id):
+    f = f'{ROOT}/work/look/painted_{id}.png'
+    return cv2.imread(f if os.path.exists(f) else f'{ROOT}/work/look/atlas_{id}.png')[..., ::-1]
+
+
+def ask_pilot(id):
+    p = Pilot(id)
+    d = f'{ROOT}/work/redraw/bodies/{id}/ask'
+    os.makedirs(d, exist_ok=True)
+    for v in BODY:
+        cv2.imwrite(f'{d}/{v}.png', p.flat(painted(id), v)[..., ::-1])
+        open(f'{d}/{v}.txt', 'w').write(
+            ASK_BODY.format(side=SIDE_BODY[v], words=p.look['words'], broken=p.look['broken'], extra=p.look.get('extra', '').strip() + ' ')
+        )
+
+
+def take_pilot(id, v, file):
+    p = Pilot(id)
+    was = p.flat(painted(id), v)
+    new, cc, off = align(was, cv2.imread(file)[..., ::-1].copy())
+    print(id, v, 'match %.3f, moved %.1f px' % (cc, off), 'taken' if cc > 0.92 else 'NOT taken', flush=True)
+    if cc > 0.92:
+        os.makedirs(p.dir, exist_ok=True)
+        q = [cv2.IMWRITE_JPEG_QUALITY, 95, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]
+        cv2.imwrite(f'{p.dir}/{v}.jpg', new[..., ::-1], q)
+
+
 def look_pilot(p, base, d):
     from tools.raster import shoot
 
@@ -684,6 +713,14 @@ if __name__ == '__main__':
         for a in sys.argv[2:]:
             i, *only = a.split(':')
             redraw_pilot(i, only[0].split(',') if only else ())
+        sys.exit()
+    if cmd == 'ask':
+        for a in sys.argv[2:]:
+            ask_pilot(a)
+        sys.exit()
+    if cmd == 'take':
+        for a, f in zip(sys.argv[2::2], sys.argv[3::2]):
+            take_pilot(*a.split(':'), f)
         sys.exit()
     for a in sys.argv[3:]:
         st, *only = a.split(':')

@@ -30,7 +30,7 @@ The result is `out/pilot_rework.zip`. After that, only what you changed is built
 | File | Motion | File | Motion |
 |---|---|---|---|
 | `idle.fbx` | Catwalk Idle | `button.fbx` | Button Pushing |
-| `walk.fbx` | Walking (the one with a swagger) | `phone.fbx` | Talking On Phone (hers) |
+| `walk.fbx` | Standard Walk | `phone.fbx` | Talking On Phone (hers) |
 | `run_medium.fbx` | Medium Run | `phone_m.fbx` | Talking On Phone (his) |
 | `sprint.fbx` | Sprint | `bored.fbx` | Bored |
 | `sit_a.fbx` | Sitting Idle | `talk_a.fbx` | Talking |
@@ -43,7 +43,7 @@ The result is `out/pilot_rework.zip`. After that, only what you changed is built
 | `pilots/female`, `pilots/male` | one body each: raw meshes, drawings, and a JSON file for the body, the paint, the face and each hairstyle |
 | `jackets` | one JSON file per jacket |
 | `config` | what both bodies share, and which animation comes from where |
-| `shaders` | the cel light, and the game's two shaders that use it |
+| `shaders` | the cel light, the drawn look on the comms camera, and the game's three shaders that use them |
 | `source` | the game's animation libraries before the fit |
 | `tools` | the build steps and the tools to look and to measure, [listed here](tools/README.md) |
 | `mod` | `mod.json` and the README inside the zip |

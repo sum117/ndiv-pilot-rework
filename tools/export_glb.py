@@ -8,9 +8,12 @@ from tools.round_off import crease
 from tools.raster import Body
 from tools.rig import *
 from tools.armpit import shade
-from tools import project, joints
+from tools import project, joints, hair_shape, bow
+from tools.tuck import wrists, sleeved
 
 HIDDEN = 'innerarm_l', 'innerarm_r', 'armpit_l', 'armpit_r'  # what goes out of sight under a jacket, see hideaway() in tools/rig.py
+
+FACE = 'Head_face'
 
 
 class Bin:
@@ -73,13 +76,14 @@ class Bin:
         )
         return len(s.g.materials) - 1
 
-    def mesh(s, name, P, N, UV, Jn, W, I, mat):
+    def mesh(s, name, P, N, UV, Jn, W, I, mat, color=None):
         A = Attributes(
             POSITION=s.acc(P.astype(np.float32), 'VEC3', 34962, True),
             NORMAL=s.acc(N.astype(np.float32), 'VEC3', 34962),
             TEXCOORD_0=s.acc(UV.astype(np.float32), 'VEC2', 34962),
             JOINTS_0=s.acc(Jn.astype(np.uint8), 'VEC4', 34962),
             WEIGHTS_0=s.acc(W.astype(np.float32), 'VEC4', 34962),
+            COLOR_0=s.acc(np.repeat(np.float32([color]), len(P), 0), 'VEC4', 34962) if color else None,
         )
         s.g.meshes.append(
             Mesh(name=name, primitives=[Primitive(attributes=A, indices=s.acc(I.astype(np.uint32).ravel(), 'SCALAR', 34963), material=mat)])
@@ -184,7 +188,26 @@ def hair_piece(hair, cap):
     return h
 
 
-def export(name, out, hair=None, cap=None):
+def face_mesh(B, name, part, b, on, r, W, hides):
+    """The head with the picture of tools/comms_face.py. The game's comms camera draws a talking face on the mesh whose name begins with "Head". Four more points lie folded in the middle of the skull, where nobody sees them: shaders/pilot_comms_face.gdshader
+    knows them by their place on the seat's picture and opens them over the whole window. hides: this hair hides an eye. The shader learns that from the alpha of the mesh's colour, which nothing else reads."""
+    f = np.load(f'work/body/{name}_head.npz')
+    size, S = f['size'], int(f['body'])
+    P, N, UV, Jn, We, I = part(on, move=f['move'] / S)
+    x, y, w, h = f['seat']
+    n = len(P)
+    P = np.r_[P, np.repeat(r.j['Head'][None] + [0, 0.08, 0], 4, 0)]
+    N = np.r_[N, np.repeat([[0.0, 0, 1]], 4, 0)]
+    UV = np.r_[UV * S / size, (np.array([[0, 0], [1, 0], [1, 1], [0, 1]]) * [w - 2, h - 2] + [x + 1, y + 1]) / size]
+    Jn = np.r_[Jn, np.repeat([[r.names.index('Head'), 0, 0, 0]], 4, 0)]
+    We = np.r_[We, np.repeat([[1.0, 0, 0, 0]], 4, 0)]
+    I = np.r_[np.array([[0, 2, 1], [0, 3, 2]]) + n, I]  # (drawn first: what the camera shows behind the face comes before it)
+    flat = np.full((8, 8, 3), (0, 225, 128), np.uint8)  # (the same everywhere on a head, see tools/color.py)
+    mat = B.material('pilot_face', cv2.imread(f'work/look/head_{name}.png', cv2.IMREAD_UNCHANGED), flat)
+    return B.mesh(FACE, P, N, UV, Jn, We, I, mat, color=(1, 1, 1, 0) if hides else None)
+
+
+def export(name, out, hair=None, cap=None, fit=False):  # fit: for tools/clip_fit.py, with every wrist once
     b = Body(name)
     r = PilotRig(name)
     V, W = weights(name, r)
@@ -202,13 +225,17 @@ def export(name, out, hair=None, cap=None):
         h = hair_piece(hair, cap)
         off = r.j['Head'] - h['head']
         keep &= ~covered(b, V, h['P'] + off, h['I'], r.j['Head'] + [0, 0.14, 0.012])
+    coat = dict(np.load(f'work/coat/{name}.npz')) if 'coat' in project.own(name) else None
+    if coat:
+        keep &= ~coat['hidden']
 
-    def part(m):
+    def part(m, W_=None, move=None):
         T = b.T[m]
         P = V[T].reshape(-1, 3)
         Nn = N[m].reshape(-1, 3)
-        UV = b.UV[m].reshape(-1, 2) * [1, -1] + [0, 1]
-        Wc = W[T].reshape(-1, W.shape[1])
+        UV = (b.UV[m] * [1, -1] + [0, 1] + (0 if move is None else move[m][:, None])).reshape(-1, 2)
+        Wc = (W if W_ is None else W_)[T]
+        Wc = Wc.reshape(-1, Wc.shape[2])
         i, inv = weld(P, Nn, UV, Wc)
         return (P[i], Nn[i], UV[i], *top4(Wc[i]), inv.reshape(-1, 3))
 
@@ -216,21 +243,40 @@ def export(name, out, hair=None, cap=None):
     mr = cv2.imread(f'work/look/mr_{name}.png')
     mat = B.material('pilot_body', alb, mr)
     tris = int(keep.sum())
+    named = project.named(name)  # (a character of the story never wears a jacket of the game, so the body stays in one piece)
     down, low, stay = stored_low(r.cfg, V, W, r.names)
+    low &= not named
     hides = []
     free = keep.copy()
     real = W
     W, names, on, shear = joints.helpers(r, V, W)
-    for arm, sg in ((True, 1), (True, -1), (False, 1), (False, -1)):
+    for arm, sg in ((True, 1), (True, -1), (False, 1), (False, -1)) if not named else ():
         m, P_, D, M = hideaway(r.cfg, V, real, r.names, sg, arm)
         f = free & m[b.T].all(1)
         hides.append((f, P_, D, M))
         free &= ~f
     up = free & low[b.T].any(1)
-    body = B.mesh('pilot_body', *part(keep & ~up & ~np.any([x[0] for x in hides], 0)), mat)
-    q = part(up)
-    trunk = B.mesh('pilot_trunk', q[0] - [0, down, 0], *q[1:], mat)
-    meshes = [('output_unwrapped', body), ('trunk', trunk)]
+    cuff = None
+    if 'like' in project.outfit_as_written(name):
+        V = wrists(r, V, real, project.split(name)[0] == 'male')
+    elif r.outfit.get('game', {}).get('jackets') and not fit:
+        m, measured, W, second, names, more = sleeved(r, V, W, names)
+        on = {**on, **more}
+        cuff = free & m[b.T].all(1)
+        free &= ~(cuff & ~measured[b.T].any(1))
+        keep &= ~(cuff & ~measured[b.T].any(1))
+    rest_ = keep & ~up & ~np.any([x[0] for x in hides] or [0 * keep], 0).astype(bool)
+    meshes = []
+    if hair and not fit and name in project.films():
+        meshes.append((FACE, face_mesh(B, name, part, b, rest_ & hd, r, W, project.hair(hair).get('hides_an_eye', False))))
+        rest_ &= ~hd
+    meshes.insert(0, ('output_unwrapped', B.mesh('pilot_body', *part(rest_), mat)))
+    if not named:
+        q = part(up)
+        if cuff is not None:
+            c = part(cuff, second)
+            q = [np.concatenate(x) for x in zip(q[:-1], c[:-1])] + [np.concatenate([q[-1], c[-1] + len(q[0])])]
+        meshes.append(('trunk', B.mesh('pilot_trunk', q[0] - [0, down, 0], *q[1:], mat)))
     for n_, (f, P_, D, M) in zip(HIDDEN, hides):
         T_ = b.T[f]
         Wc = W[T_].reshape(-1, W.shape[1])
@@ -249,22 +295,86 @@ def export(name, out, hair=None, cap=None):
                 ),
             )
         )
+    tails = {}
+    if coat:  # the bones of its tails come after all others
+        from tools.coat import trim_weights
+
+        n = len(r.names)
+        over = coat['W'][:, :n].sum(1, keepdims=True)
+        Wc = np.where(over > 1e-6, coat['W'][:, :n], np.eye(n)[r.names.index('pelvis')])
+        Wc = np.c_[joints.helpers(r, coat['V'], Wc)[0] * over, coat['W'][:, n:]]
+        W = np.c_[W, np.zeros((len(W), len(coat['bone'])))]
+        for k, a, e, pa in zip(coat['bone'].tolist(), coat['head'], coat['tail'], coat['parent'].tolist()):
+            M = np.eye(4)
+            M[:3, 1] = (e - a) / np.linalg.norm(e - a)
+            M[:3, 0] = np.cross(M[:3, 1], [0, 0, 1])
+            M[:3, 0] /= np.linalg.norm(M[:3, 0])
+            M[:3, 2] = np.cross(M[:3, 0], M[:3, 1])
+            M[:3, 3] = a
+            tails[k] = (M, pa)
+        names = names + list(tails)
+        k = coat['T']
+        i, inv = weld(coat['V'][k].reshape(-1, 3), coat['N'][k].reshape(-1, 3), coat['UV'][k].reshape(-1, 2) * [1, -1] + [0, 1], None)
+        f = lambda a: a[k].reshape(-1, a.shape[1])[i]
+        mt = B.material('coat', cv2.imread(f'work/look/coat_{name}.png'), cv2.imread(f'work/look/coat_mr_{name}.png'))
+        meshes.append(
+            ('coat', B.mesh('coat', f(coat['V']), f(coat['N']), f(coat['UV']) * [1, -1] + [0, 1], *top4(f(Wc)), inv.reshape(-1, 3), mt))
+        )
+        tris += len(k)
+    for file in [name] * bool(project.trim(name)) + [name + '_coat'] * bool(coat and coat['parts']):
+        from tools.trim import carried
+
+        t = np.load(f'work/trim/{file}.npz')
+        P, Wt = carried(name, b.V, V, W, t) if file == name else (t['P'], trim_weights(t, coat['V'], Wc))
+        k = t['T']
+        _, j, same = np.unique(np.round(t['P'], 6), axis=0, return_index=True, return_inverse=True)
+        Nt = corner_normals(P[j], same.ravel()[k], t['crease']).reshape(-1, 3)
+        uv = t['UV'][k].reshape(-1, 2) * [1, -1] + [0, 1]
+        i, inv = weld(P[k].reshape(-1, 3), Nt, uv, None)
+        node = 'trim' if file == name else 'coat_trim'
+        mt = B.material(node, cv2.imread(f'work/look/trim_{file}.png'), cv2.imread(f'work/look/trim_mr_{file}.png'))
+        meshes.append(
+            (node, B.mesh(node, P[k].reshape(-1, 3)[i], Nt[i], uv[i], *top4(Wt[k].reshape(-1, Wt.shape[1])[i]), inv.reshape(-1, 3), mt))
+        )
+        tris += len(t['T'])
     if hair:
         # The lobby paints hair roots on the first mesh that reaches above y 1.67, which is this pilot's forehead. The crown under the wig comes first, so the roots land there.
         crown = ~keep & (V[b.T][:, :, 1].min(1) > 1.76)
         meshes.insert(0, ('crown', B.mesh('crown', *part(crown), mat)))
         tris += int(crown.sum())
         P = h['P'] + off
-        J = np.zeros((len(P), 4))
-        J[:, 0] = r.names.index('Head')
-        Wh = np.zeros((len(P), 4))
-        Wh[:, 0] = 1
+        on_bones = hair_shape.bones(project.hair(hair), h['P'], r.j)
+        whole = np.zeros((len(P), len(r.names)))
+        for k, v in on_bones.items():
+            whole[:, r.names.index(k)] = v
+        J, Wh = top4(whole)
         hm = B.material('hair', cv2.imread(f'work/look/{hair}.png'), np.full((8, 8, 3), (0, 204, 128), np.uint8))
         meshes.append(('hair_mesh', B.mesh('hair_mesh', P, h['N'], h['UV'], J, Wh, h['I'], hm)))
         tris += len(h['I'])
+        if 'bow' in project.hair(hair):
+            q = project.hair(hair)['bow']
+            Pb, Nb, Ub, Ib = bow.bow(q, h['P'], h['I'])
+            head = np.zeros((len(Pb), len(r.names)))
+            head[:, r.names.index('Head')] = 1
+            bm = B.material('bow', bow.picture(q['color']), np.full((8, 8, 3), (0, 204, 128), np.uint8))
+            meshes.append(('bow', B.mesh('bow', Pb + off, Nb, Ub, *top4(head), Ib, bm)))
+            tris += len(Ib)
     n0 = 1 + len(meshes)
     idx = {k: n0 + i for i, k in enumerate(names)}
     kids = {k: [idx[c] for c in r.names if r.parent[c] == k] + [idx[h] for h, b_ in on.items() if b_ == k] for k in r.names}
+    rest = r.world()
+    for k, (M, pa) in tails.items():
+        rest[k] = M
+        kids.setdefault(pa, []).append(idx[k])
+
+    def hung(k):
+        from scipy.spatial.transform import Rotation
+
+        L = np.linalg.inv(rest[tails[k][1]]) @ rest[k]
+        return Node(
+            name=k, translation=L[:3, 3].tolist(), rotation=Rotation.from_matrix(L[:3, :3]).as_quat().tolist(), children=kids.get(k) or None
+        )
+
     g.nodes = (
         [Node(name='Armature', children=[1 + i for i in range(len(meshes))] + [idx['root']])]
         + [Node(name=n, mesh=m, skin={'trunk': 1, **{k: 2 + i for i, k in enumerate(HIDDEN)}}.get(n, 0)) for n, m in meshes]
@@ -273,13 +383,13 @@ def export(name, out, hair=None, cap=None):
             for k in r.names
         ]
         + [Node(name=k, translation=[0.0, 0.0, 0.0], rotation=[0.0, 0.0, 0.0, 1.0]) for k in on]
+        + [hung(k) for k in tails]
     )
-    rest = r.world()
     g.skins = [
         Skin(name='Armature', joints=[idx[k] for k in names], inverseBindMatrices=B.acc(i.reshape(-1, 16), 'MAT4'))
         for i in (
             binds(rest, names, np.eye(4), on, shear),
-            low_binds(rest, names, down, on, shear),
+            *([low_binds(rest, names, down, on, shear)] if not named else []),
             *[binds(rest, names, M, on, shear) for _, _, _, M in hides],
         )
     ]
@@ -300,4 +410,5 @@ def export(name, out, hair=None, cap=None):
 
 
 if __name__ == '__main__':
-    export(*sys.argv[1:5])
+    a = [x for x in sys.argv[1:] if x != 'fit']
+    export(*a[:4], fit='fit' in sys.argv)

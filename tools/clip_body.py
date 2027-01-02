@@ -31,7 +31,7 @@ class Figure:
                 continue
             k = g.skins[nd.skin]
             ibm = acc(g, k.inverseBindMatrices).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float)
-            jn = [s.col[g.nodes[j].name] for j in k.joints]
+            jn = [s.col[g.nodes[j].name.removeprefix('wrist_')] for j in k.joints]  # (the second copy of a wrist, tools/tuck.py, is hand)
             for q in g.meshes[nd.mesh].primitives:
                 a = q.attributes
                 p = np.c_[acc(g, a.POSITION).astype(float), np.ones(g.accessors[a.POSITION].count)]

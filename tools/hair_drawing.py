@@ -74,6 +74,35 @@ def calm(V, vn, r):
     return o
 
 
+def marks(L, near=3):
+    """Numbers the lines, shades and glints of a drawing, with their soft edge, and gives the drawing without them."""
+    out, n = np.zeros(L.shape, np.int32), 0
+    shade = cv2.morphologyEx(((L >= 36) & (L < 53)).astype(np.uint8), cv2.MORPH_OPEN, ball(2))
+    for m in (L < 40, shade > 0, L > 66):
+        k, l, a, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_CLOSE, ball(1)))
+        l = np.where(a[l, 4] < 12, 0, l)
+        wide = cv2.dilate(l.astype(np.float32), ball(near)).astype(np.int32)
+        out = np.where((wide > 0) & (out == 0), wide + n, out)
+        n += k
+    return out, np.full_like(L, 60)
+
+
+def whole(Ls, W, M, B):
+    """One drawing per texel. A line, a shade or a glint that two drawings share comes whole from the one that shows more of it, or it would break off where one drawing hands over to the other."""
+    k = W.argmax(1)
+    won = k.copy()
+    L = np.stack(B, 1)[np.arange(len(k)), k]
+    for v in range(W.shape[1]):
+        seen = W[:, v] > 0.3
+        n = np.bincount(M[v][seen], minlength=M[v].max() + 1)
+        mine = np.bincount(M[v][seen & (won == v)], minlength=len(n))
+        good = mine > 0.5 * n
+        good[0] = False
+        t = seen & good[M[v]]
+        L[t] = Ls[v][t]
+    return L
+
+
 def read(ref, V, T, pos, nrm, sel, c):
     """ref(view) is the path of a drawing, sel the calm normals. Returns brightness per texel and how well the drawings see it (0..1)."""
     S = 2
@@ -82,6 +111,7 @@ def read(ref, V, T, pos, nrm, sel, c):
         im = cv2.imread(ref(v))
         n = len(im)
         L, hair = clean(im, c.get('edge', 5))
+        mark, bare = marks(L) if c.get('whole') else (None, None)
         f = fg(im)
         ys, xs = np.nonzero(f)
         d = np.array(DIRS[v], float)
@@ -105,15 +135,19 @@ def read(ref, V, T, pos, nrm, sel, c):
             * sample(cv2.dilate(hair.astype(np.uint8), ball(c.get('edge', 5))), qx, qy)
             * (c.get('side_weight', 1.0) if 'side' in v else 1.0)
         )
-        return sample(L, qx, qy, cv2.INTER_CUBIC), w
+        if c.get('whole'):
+            return sample(L, qx, qy), w, sample(mark, qx, qy, cv2.INTER_NEAREST).astype(int), sample(bare, qx, qy)
+        return sample(L, qx, qy, cv2.INTER_CUBIC), w, None, None
 
     with ThreadPoolExecutor(4) as ex:
-        Ls, Ws = zip(*ex.map(view, DIRS))
+        Ls, Ws, M, B = zip(*ex.map(view, DIRS))
     W = np.stack(Ws, 1) * [v not in c.get('without', ()) for v in DIRS]
     m = W.max(1)
     D = np.array(list(DIRS.values()), float).T
     best = (np.clip((sel @ D - 0.10) / 0.90, 0, 1) * S01((nrm @ D - 0.22) / 0.18)).max(1)
     m = np.where(m < best * 0.4, 0, m)  # hidden from the drawing that faces it: another one sees it too flat
+    if c.get('whole'):
+        return whole(Ls, W, M, B), m
     w = (W / (W.max(1)[:, None] + 1e-9)) ** c.get('sharp', 10)
     w /= w.sum(1, keepdims=True) + 1e-9
     return (np.stack(Ls, 1) * w).sum(1), m
@@ -136,4 +170,15 @@ def fill(L, seen, pos, nrm):
     q = (q[i] * w).sum(1) / w.sum(1)
     L = L.copy()
     L[u] = np.where(q > 47, 58, 40)
+    return L
+
+
+def rounded(L, inn, pos, nrm, r=0.005):
+    """Shade with a smooth edge: each place takes the tone that most of the hair within about r metres has, so that no triangle and no small chip shows. Lines, glints and inn, the inside of the wig, stay."""
+    at = lambda j: np.c_[pos[j], nrm[j] * 2 * r]
+    flat = np.nonzero((L > 40) & (L < 62) & ~inn)[0]
+    some = np.random.RandomState(7).permutation(flat)[: int(40 / (np.pi * r * r) * 0.5)]
+    _, i = cKDTree(at(some)).query(at(flat), k=40, workers=4)
+    L = L.copy()
+    L[flat] = np.clip(52 + 60 * (0.5 - (L[some] < 52)[i].mean(1)), 42, 60)
     return L

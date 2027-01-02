@@ -1,9 +1,11 @@
 """Blender: unwraps a wig. build_hair.py -- female_hair_ponytail
-Layers of hair that lie over each other look the same way, so the projection puts them into one island on the same texels. apart() divides such an island."""
+Layers of hair that lie over each other look the same way, so the projection puts them into one island on the same texels. apart() divides such an island. Locks that have a strip of the texture already ("uv" in the mesh, see strips() in hair_compose) keep it, and the rest goes below them."""
 
 import bpy, sys, os, numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from tools import project, soft
 
 
 def apart(F, uv, N=1400):
@@ -63,6 +65,13 @@ if __name__ == '__main__':
     d = np.load(f'{ROOT}/work/mesh/{n}.npz')
     V = d['V']
     F = [[int(i) for i in f[f >= 0]] for f in d['F']]
+    every = F
+    mend = project.hair(n).get('mend')
+    if mend:  # a hollow or a fold in the raw mesh, which would tear the picture on it
+        V = soft.relax(V, np.array([[f[0], f[k], f[k + 1]] for f in F for k in range(1, len(f) - 1)]), mend)
+    given = d['uv'] if 'uv' in d else np.full((sum(map(len, F)), 2), np.nan)
+    free = np.isnan(given[:, 0])
+    F = [f for f, a in zip(F, np.cumsum([0] + [len(f) for f in F])) if free[a]]
     L = sum(map(len, F))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     me = bpy.data.meshes.new('h')
@@ -85,12 +94,17 @@ if __name__ == '__main__':
     bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=0.004, shape_method='CONCAVE')
     bpy.ops.object.mode_set(mode='OBJECT')
     me.uv_layers[0].data.foreach_get('uv', uv)
+    uv = uv.reshape(-1, 2)
+    if not free.all():
+        uv[:, 1] *= given[~free, 1].min()
+    given[free] = uv
+    F = every
     np.savez(
         f'{ROOT}/work/body/{n}.npz',
         V=V,
         Fi=np.concatenate(F),
         Fn=np.array([len(f) for f in F]),
-        uv=uv.reshape(-1, 2),
+        uv=given,
         lab=np.array(['hair'] * len(F)),
         isheadF=np.zeros(len(F), bool),
     )

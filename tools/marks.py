@@ -108,6 +108,14 @@ def draw(q, names, pos, n, lab, L, mat, acc):
         acc[:, i] = np.maximum(acc[:, i], c)
         near = (d < w['width'] / 2 + 0.002) & (c < 0.5) & np.isin(part, w['on'])
         L[near] = np.minimum(L[near], w.get('beside', 20.0))
+    for w in q.get('rings', []):  # a band round the sleeve, between two distances from the middle, with a dark line on each side
+        i = names.index(w['accent'])
+        x0, x1 = w['x']
+        ok = np.isin(part, ['arm'])
+        d = np.maximum(x0 - ax, ax - x1)
+        acc[ok, i] = np.maximum(acc[ok, i], np.clip(0.5 - d[ok] / 0.0014, 0, 1))
+        m = ok & (d > 0) & (d < 0.0022)
+        L[m] = np.minimum(L[m], w.get('beside', 4.0))
     for w in q.get('lamps', []):
         i = names.index(w['accent'])
         a, dd, s = VIEWS[w['view']]
@@ -168,3 +176,27 @@ def patches(Q, pos, n, col):
                     g = lambda z: np.clip(z / 0.0009 + 0.5, 0, 1)
                     al = (g(np.minimum(u[m] - lo, hi - u[m])) * g(np.minimum(v[m] - (t - h + e / 2), t - e / 2 - v[m])))[:, None]
                     col[m] = col[m] * (1 - al) + np.array(c, float) * al
+
+
+def badges(Q, pos, n, col, ground=False):
+    """Pictures made of flat shapes on a sleeve, such as a flag or chevrons. paint.json "badges": {"view", "on": "both" | "left" | "right", "clear": [across from, to, up from, to] with "plain" (the colour that hides what was there), "shapes": [[colour, [[across, up], ...]], ...]}, the later shape on top.
+    Painted twice: with the ground before the clothes are drawn again, and without it on the result, so that no redrawing changes a letter or a leaf."""
+    px = 0.0001
+    for q in Q:
+        a, d, s = VIEWS[q['view']]
+        side = {'both': np.ones(len(pos), bool), 'left': pos[:, 0] > 0, 'right': pos[:, 0] < 0}[q.get('on', 'both')]
+        up = n[:, d] * (s if d else s * np.sign(pos[:, 0]))
+        H = np.stack([np.abs(pos[:, 0]) if a == 0 else pos[:, a], np.abs(pos[:, 0]) if q['view'] == 'top' else pos[:, 1]], 1)
+        ok = side & (up > q.get('facing', 0.1))
+        if ground and 'clear' in q:
+            x0, x1, y0, y1 = q['clear']
+            col[ok & (H[:, 0] > x0) & (H[:, 0] < x1) & (H[:, 1] > y0) & (H[:, 1] < y1)] = q['plain']
+        for c, G in q['shapes']:
+            G = np.array(G, float)
+            lo = G.min(0) - 0.002
+            w, h = np.ceil((G.max(0) + 0.002 - lo) / px).astype(int)
+            m = np.zeros((h, w), np.uint8)
+            cv2.fillPoly(m, [np.round((G - lo) / px).astype(np.int32)], 255)
+            f = np.nonzero(ok & (H > lo).all(1) & (H < lo + (np.array([w, h]) - 1) * px).all(1))[0]
+            al = map_coordinates(cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), 3), (H[f, ::-1] - lo[::-1]).T / px, order=1)[:, None]
+            col[f] = col[f] * (1 - al) + np.array(c, float) * al

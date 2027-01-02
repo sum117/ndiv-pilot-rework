@@ -1,0 +1,13 @@
+{
+  "yashiro_hair": {"hair": {"female": {"medium": "yashiro_medium"}}},
+  "kurenai_hair": {"hair": {"female": {"topbun": "kurenai_topbun"}}},
+  "kuze_hair": {"hair": {"male": {"slickback": "kuze_slickback"}}},
+  "long_braid_hair": {"hair": {"female": {"braid": "long_braid"}}},
+  "long_straight_hair": {"hair": {"female": {"ponytail": "long_straight"}}},
+  "over_eye_hair": {"hair": {"female": {"pigtails": "over_eye"}}},
+  "man_bun_hair": {"hair": {"male": {"medium": "man_bun"}}},
+  "hardsuit_black_orange": {"outfit": {"female": {"hsd_": "hardsuit", "msf_": "undersuit"}, "male": {"mhs_": "hardsuit", "msm_": "undersuit"}}},
+  "hardsuit_type77": {"outfit": {"female": {"hsd_": "type77", "msf_": "type77_under"}, "male": {"mhs_": "type77", "msm_": "type77_under"}}},
+  "hardsuit_black_armour": {"outfit": {"male": {"mhs_": "black_armour", "msm_": "black_armour_under"}}},
+  "yashiro_blue_eyes": {"eyes": {"female_yashiro": {"ring": [30, 44, 88], "iris_dark": [46, 78, 134], "iris": [96, 146, 210], "iris_light": [156, 202, 244]}}}
+}

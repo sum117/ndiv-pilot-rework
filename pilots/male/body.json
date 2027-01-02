@@ -1,4 +1,5 @@
 {
+  "files": ["kuze", "type99", "type77", "black_armour"],
  "height": 1.838,
  "original": "male_casual_rigged",
  "hair": {"styles": ["cap", "crewcut", "medium", "messy", "receding", "sidepart", "slickback", "spiky"], "cap": "cap"},
@@ -100,6 +101,7 @@
   "height": 0.24,
   "depth": 0.26
  },
+ "wrists": {"from": [-0.09, -0.06], "room": [[-0.04, 0.028], [-0.03, 0.03], [-0.02, 0.035], [0.013, 0.037], [0.025, 0.1]]},
  "outfits": {
   "base": {
    "mesh": "base",
@@ -137,9 +139,7 @@
    "mesh": "hardsuit",
    "game": {
     "bald": "male_hardsuit_rigged",
-    "prefixes": [
-     "mhs_"
-    ],
+    "switched": true,
     "studio_holds": false
    },
    "head_dz": -0.012,
@@ -186,14 +186,7 @@
   },
   "undersuit": {
    "like": "hardsuit",
-   "game": {
-    "prefixes": [
-     "msm_"
-    ],
-    "jackets": [
-     "msm_"
-    ]
-   },
+   "game": {"switched": true, "jackets": ["msm_"]},
    "under_jacket": {
     "slim": "casual",
     "above": [

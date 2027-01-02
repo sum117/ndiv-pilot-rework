@@ -32,7 +32,18 @@ float skin_weight(vec3 s) {  // s in sRGB
 	return w;
 }
 
+//{comms}
 //{toon}
+varying flat float comms;
+
+void vertex() {
+	comms = float(on_comms(INV_VIEW_MATRIX, PROJECTION_MATRIX));
+#ifdef COMMS_PASS   // pack_mod.py makes a second shader of this one, for models that keep their material: nothing of it is there on any other camera
+	VERTEX += normalize(INV_VIEW_MATRIX[3].xyz - VERTEX) * 0.0004;
+	POSITION = comms > 0.5 ? PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)) : vec4(0.0, 0.0, 0.0, 1.0);
+#endif
+}
+
 void fragment() {
 	vec3 c = texture(albedo_tex, UV).rgb;
 	vec3 s = pow(c, vec3(1.0 / 2.2));
@@ -60,5 +71,19 @@ void fragment() {
 	if (cel > 0.5) {
 		ROUGHNESS = texture(orm_tex, UV).g;   // (the material's own factor is only for Godot's toon light)
 		NORMAL = normalize(mix(NORMAL, VIEW, 0.7));   // the light of the sky lies evenly on it, so that no soft gradient models the cheeks
+	}
+	if (comms > 0.5) {
+		float hi = max(c.r, max(c.g, c.b));
+		float lamp = smoothstep(0.30, 0.45, hi) * smoothstep(0.55, 0.72, (hi - min(c.r, min(c.g, c.b))) / max(hi, 0.01)) * step(c.r, c.b);
+		if (skin_weight(s) > 0.5) {
+			EMISSION = vec3(c.r * 0.47, 0.0, 0.0);   // bare skin inside the collar and under the hair: always in the shade, and in the pilot's colour by pilot_comms_face
+		} else {
+			EMISSION = mix(drawn(c, smoothstep(0.03, 0.07, dot(normalize(form), KEY))), c * vec3(1.05, 1.25, 1.4), lamp);
+		}
+		ALBEDO = vec3(0.0);   // (no lamp of the game adds anything)
+		ROUGHNESS = 1.0;
+		METALLIC = 0.0;
+		cel = 1.0;
+		SPECULAR = 0.0;
 	}
 }

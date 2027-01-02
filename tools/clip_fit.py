@@ -50,7 +50,7 @@ _F = {}
 
 def fig(m):
     if m not in _F:
-        f = _F[m] = Figure(f'{ROOT}/out/{GLB[m]}.glb')
+        f = _F[m] = Figure(f'{ROOT}/work/fit/{GLB[m]}.glb')
         prep(f.r)
         f.head = f.F[np.isin(f.top, ('Head', 'neck'))[f.F].all(1)]
         f.probe, f.arm = {}, {}
@@ -199,6 +199,31 @@ def resample(T, L, loop, blend=0.0):
         for b, q in X.q.items():
             X.q[b] = q * R.from_rotvec((q.inv() * q[np.zeros(n, int)]).as_rotvec() * w[:, None])
         X.p = X.p + (X.p[0] - X.p) * w[:, None]
+    return X
+
+
+def even(T, w, loop):
+    """Takes the small jerks out of a clip: every bone's turn averaged over its neighbours in time, `w` frames wide (trunk, arms, legs)."""
+    X = Track(dict(T.q), T.p, T.t)
+    k = lambda b: w[0] if b in TRUNK else w[1] if b in ARMS else w[2]
+    for b, q in T.q.items():
+        if not isfin(b) and b != 'root' and k(b):
+            m = q[:1]
+            X.q[b] = m * R.from_rotvec(smooth((m.inv() * q).as_rotvec(), k(b), loop))
+    X.p = smooth(T.p, w[0], loop)
+    return X
+
+
+def begin(T, one, f, rest):
+    """A loop turned round so that it starts where the pilot stands most like `rest`, the idle: the game lays the first frame of a clip over the one before within 0.2 s."""
+    c = [f.col[b + s] for b in ('calf', 'foot', 'ball', 'lowerarm', 'hand') for s in SIDES] + [f.col['Head']]
+    G = gmat(one(T), f)[:-1][:, c][..., 3]
+    d = np.linalg.norm(G - gmat(rest, f)[0][c][..., 3], axis=2)
+    d = d.mean(1) + 0.5 * d.max(1)
+    i = int(d.argmin())
+    turn = np.r_[np.arange(i, len(T.t) - 1), np.arange(0, i + 1)]
+    X = Track({b: q[turn] for b, q in T.q.items()}, T.p[turn], T.t)
+    X.log = 'starts at frame %d of %d, %.1f cm from the idle instead of %.1f' % (i, len(T.t) - 1, 100 * d[i], 100 * d[0])
     return X
 
 
@@ -613,7 +638,7 @@ def ground(T, ctx, o, loop):
     return T2
 
 
-def legs_to(T, f, G, c):
+def legs_to(T, f, G, c, ease=0.0):
     """The ankles moved by c {side: (frames,3)}; the feet keep their turn, the knees their direction."""
     T = Track(dict(T.q), T.p, T.t)
     k = f.col
@@ -623,8 +648,13 @@ def legs_to(T, f, G, c):
         l1, l2 = np.linalg.norm(B - A, axis=1), np.linalg.norm(C - B, axis=1)
         d = np.linalg.norm(t - A, axis=1)
         m = (l1 + l2) * 0.998
-        t = A + (t - A) * np.minimum(1, m / d)[:, None]
-        d = np.minimum(d, m)
+        if ease:  # a leg that comes near its full length gets there slowly, or the knee snaps straight; one that the clip itself stretches further stays as it was
+            g = np.maximum(m * (1 - ease), np.minimum(np.linalg.norm(C - A, axis=1), m * 0.9995))
+            e = np.where(d > g, g + (m - g) * (1 - np.exp(-np.maximum(d - g, 0) / np.maximum(m - g, 1e-6))), d)
+        else:
+            e = np.minimum(d, m)
+        t = A + (t - A) * (e / d)[:, None]
+        d = e
         u = unit(t - A)
         w = unit(C - A)
         side = B - A
@@ -710,20 +740,25 @@ def plant(T, every, o, log):
                     done = True
                     c = np.zeros((n - 1, 3))
                     c[idx] = e
-                    # between two steps the correction goes back over the swing, softly
+                    # between two steps the correction goes back over the swing, softly: it leaves with the pace it had and arrives with the one it needs
                     k = len(idx)
                     g = n - 1 - k
-                    u = np.arange(1, g + 1) / (g + 1)
-                    u = u * u * (3 - 2 * u)
-                    c[[(idx[-1] + 1 + z) % (n - 1) for z in range(g)]] = (1 - u)[:, None] * e[-1] + u[:, None] * e[0]
+                    u = (np.arange(1, g + 1) / (g + 1))[:, None]
+                    a0, a1 = (e[-1] - e[-3]) / 2 * (g + 1), (e[2] - e[0]) / 2 * (g + 1)
+                    a0, a1 = (np.clip(a, -0.05, 0.05) for a in (a0, a1))
+                    c[[(idx[-1] + 1 + z) % (n - 1) for z in range(g)]] = (
+                        (2 * u**3 - 3 * u**2 + 1) * e[-1] + (u**3 - 2 * u**2 + u) * a0 + (3 * u**2 - 2 * u**3) * e[0] + (u**3 - u**2) * a1
+                    )
+                    if o.get('soft'):
+                        c = smooth(np.r_[c, c[:1]], o['soft'], True)[:-1]
                     cs[s][: n - 1] += c / len(ctx)
         for s in SIDES:
             cs[s][-1] = cs[s][0]
         if it == 0:
-            log.append('planted foot slid %.1f cm a step' % (100 * max(slip)))
+            log.append('planted foot slid %.1f cm a step' % (100 * max(slip, default=0)))
         f, fin = ctx[0]
-        T = legs_to(T, f, gmat(fin(T), f), cs)
-    log.append('now %.1f cm' % (100 * max(slip)))
+        T = legs_to(T, f, gmat(fin(T), f), cs, o.get('knees', 0.0))
+    log.append('now %.1f cm' % (100 * max(slip, default=0)))
     up = {s: np.zeros(n) for s in SIDES}
     for f, fin in every:  # the other foot goes over the floor, not through it, on every body
         for s, p in soles(f, gmat(fin(T), f)).items():
@@ -917,6 +952,8 @@ def fit(a):
     if o.get('rate'):
         raw.t = raw.t / o['rate']
         raw = resample(raw, raw.t[-1], False)
+    if o.get('even'):
+        raw = even(raw, o['even'], loop)
     have = lambda p, n: (
         load(f'{out}/{name_of(p, n)}.npz') if os.path.exists(f'{out}/{name_of(p, n)}.npz') and (p, n) != (pack, clip) else read(p, n, libs)
     )
@@ -997,6 +1034,9 @@ def fit(a):
         raw = push(raw, ctx, o, loop, sides)
         log.append(raw.log)
     raw = share(raw, f0, o, [fig(w) for w in who])
+    if o.get('begin'):
+        raw = begin(raw, one, f0, game(have(pack, o['begin']), rig, 'idle', pack))
+        log.append(raw.log)
     save(raw, f'{out}/{name_of(pack, clip)}.npz')
     return key + ': ' + '; '.join(l for l in log if l)
 
@@ -1084,13 +1124,13 @@ def main(out, clips=None, libs=None):
     from concurrent.futures import ProcessPoolExecutor
 
     J = [(k, o, out, libs) for k, o in cfg.items() if not clips or k in clips]
-    first = [j for j in J if j[0] in ('ual/Idle', 'ual/Walk', 'ual/Sitting_Idle')]
+    steps = ('ual/Idle', 'ual/Sitting_Idle'), ('ual/Walk',)  # other clips look at these
     if not clips:
         [
             os.remove(p) for p in glob.glob(out + '/*.npz') if os.path.basename(p)[:-4] not in {name_of(*k.split('/')) for k in cfg}
         ]  # (a clip that is no longer fitted)
     with ProcessPoolExecutor(6) as ex:
-        for part in (first, [j for j in J if j not in first]):
+        for part in (*([j for j in J if j[0] in x] for x in steps), [j for j in J if j[0] not in sum(steps, ())]):
             for r in ex.map(tried, part):
                 print(r, flush=True)
 

@@ -2,7 +2,7 @@
 The tables (source/game_data, from the game's public repository) pick the entry with the longest matching file prefix,
 so one entry per hairstyle file leaves every other pilot as it was."""
 
-import sys, json, os, numpy as np, cv2
+import sys, json, os, glob, shutil, numpy as np, cv2
 
 sys.path.insert(0, __file__.rsplit('/', 2)[0])
 from tools.rig import *
@@ -72,14 +72,24 @@ def measure(name, hair):
 
 if __name__ == '__main__':
     F, H = [json.load(open(f'source/game_data/{n}.json')) for n in ('face_points', 'hat_bases')]
+    shown = project.redressed()
+    worn = {}
     for b in project.bodies():
         h = project.body(b)['hair']
         for p in project.pilots(b) if h.get('cap') else []:
-            f, q = measure(p, f'{b}_hair_{h["cap"]}')
-            for pre in project.outfit(p)['game']['prefixes']:
-                for k in (*h['styles'], 'cap'):
-                    F[pre + k] = f
-                    H[pre + k] = q
-    for p, d in (('hats/base/hat_bases.json', H), ('eyes/face_points.json', F)):
-        os.makedirs(os.path.dirname(OUT + p), exist_ok=True)
-        json.dump(d, open(OUT + p, 'w'), indent=1)
+            own = [pre + k for pre in project.outfit(p)['game'].get('prefixes', []) for k in (*h['styles'], 'cap')]
+            if not own and not project.prefixes(p):
+                continue  # (the game puts no hats and glasses on the named characters)
+            worn[p] = f, q = measure(p, f'{b}_hair_{h["cap"]}')
+            F |= dict.fromkeys(own, f)
+            H |= dict.fromkeys(own, q)
+    files = [('', F, H)]
+    for i in dict.fromkeys(s[0] for s in shown):
+        files += [(f'options/{i}/', *(d | {n: worn[p][k] for j, n, _, p in shown if j == i} for k, d in enumerate((F, H))))]
+    for f in glob.glob('work/data/options/*/assets'):
+        shutil.rmtree(f)
+    for at, F, H in files:
+        for p, d in (('hats/base/hat_bases.json', H), ('eyes/face_points.json', F)):
+            p = 'work/data/' + at + OUT.removeprefix('work/data/') + p
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            json.dump(d, open(p, 'w'), indent=1)

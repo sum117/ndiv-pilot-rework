@@ -428,6 +428,7 @@ class Jacket(Shell):
             np.array([(lambda q: (q.min() + q.max()) / 2 if len(q) else -0.03)(AX[2][(F[104, int((y - LO[1]) / G), :] < 0)]) for y in ys]),
         )
         s.zc = (ys, nd.gaussian_filter1d(np.where((ys > 1.0) & (ys < 1.5), s.zc[1], -0.03), 6))
+        s.half = (ys, nd.gaussian_filter1d(hw, 6))
         tv = lambda y: np.interp(y, ys, s.arc[1]) / s.arc[1][-1]
         for sg in (1, -1):
             V, T = clip(s.V, s.T, -seam)
@@ -452,21 +453,25 @@ class Jacket(Shell):
         s.at = np.concatenate([p['at'] for p in s.parts])
         s.part = np.concatenate([[p['name']] * len(p['T']) for p in s.parts])
         if c.get('drawing'):
-            # where each point of the trunk is in the drawing's pose
             s.trunk = np.concatenate([[p['name'] == 'trunk'] * len(p['V']) for p in s.parts])
-            f = w.T[~w.hd[w.T].all(1) & (w.isarm[w.T].sum(1) == 0)]
-            _, i, q = igl.point_mesh_squared_distance(s.V, w.V, f.astype(np.int64))
-            b = np.asarray(igl.barycentric_coordinates(np.ascontiguousarray(q), *[np.ascontiguousarray(w.V[f[i][:, k]]) for k in range(3)]))
-            D = ((w.V0 - w.V)[f[i]] * b[:, :, None]).sum(1)
-            u, j = np.unique(np.round(s.V, 5), axis=0, return_inverse=True)
-            j = j.ravel()
-            M = np.zeros((len(u), 3))
-            np.add.at(M, j, D)
-            M /= np.bincount(j)[:, None]
-            q = cKDTree(u).query(u, k=20)[1]
-            for _ in range(8):
-                M = M[q].mean(1)
-            s.move = M[j]
+            s.move = s.drawn_pose(s.V)
+
+    def drawn_pose(s, V):
+        """How far each point of the trunk is from where it lies in the drawing's pose."""
+        w = s.w
+        f = w.T[~w.hd[w.T].all(1) & (w.isarm[w.T].sum(1) == 0)]
+        _, i, q = igl.point_mesh_squared_distance(V, w.V, f.astype(np.int64))
+        b = np.asarray(igl.barycentric_coordinates(np.ascontiguousarray(q), *[np.ascontiguousarray(w.V[f[i][:, k]]) for k in range(3)]))
+        D = ((w.V0 - w.V)[f[i]] * b[:, :, None]).sum(1)
+        u, j = np.unique(np.round(V, 5), axis=0, return_inverse=True)
+        j = j.ravel()
+        M = np.zeros((len(u), 3))
+        np.add.at(M, j, D)
+        M /= np.bincount(j)[:, None]
+        q = cKDTree(u).query(u, k=20)[1]
+        for _ in range(8):
+            M = M[q].mean(1)
+        return M[j]
 
     def seam(s, V):
         """Above zero is sleeve. A set-in sleeve: a line over the shoulder, then the crease between arm and chest, where both are equally near."""
@@ -523,6 +528,31 @@ class Jacket(Shell):
                         phi.append(1.0 if hi else 0.0)
                     T[i, k] = at[q]
         return np.array(V), T, np.array(phi)
+
+    def lit(s):
+        """The normals for the light. A back is hollow between the shoulder blades, and the cel light turns the hollow into a dark patch. So the back is lit like a plain barrel, with the lean it has at each height."""
+        out = [p['N'].copy() for p in s.parts]
+        t = [k for k, p in enumerate(s.parts) if p['name'] == 'trunk']
+        V, N = (np.concatenate([s.parts[k][n] for k in t]) for n in 'VN')
+        z = V[:, 2] - np.interp(V[:, 1], *s.zc)
+        y = np.linspace(Y0, Y1, 140)
+        at = lambda m, v: nd.gaussian_filter1d(
+            np.interp(
+                y, *np.array([(h, np.median(v[m & (abs(V[:, 1] - h) < 0.02)])) for h in y if (m & (abs(V[:, 1] - h) < 0.02)).sum() > 3]).T
+            ),
+            7,
+        )
+        middle = (abs(V[:, 0]) < 0.08) & (z < 0)
+        deep = np.interp(V[:, 1], y, at(middle, -z))
+        lean = np.interp(V[:, 1], y, at(middle, N[:, 1]))
+        wide = np.interp(V[:, 1], *s.half)
+        n = np.stack([V[:, 0] / wide**2, 0 * z, np.minimum(z, -0.01) / deep**2], 1)
+        n = n / np.linalg.norm(n, axis=1, keepdims=True) * np.sqrt(1 - lean**2)[:, None] + lean[:, None] * [0, 1, 0]
+        n = N + (n - N) * S(-0.05, -0.5, N[:, 2])[:, None]
+        n /= np.linalg.norm(n, axis=1, keepdims=True)
+        for k, q in zip(t, np.split(n, np.cumsum([len(out[k]) for k in t])[:-1])):
+            out[k] = q
+        return np.concatenate(out)
 
     def lining(s):
         c, t = s.c, s.c.get('thick', 0.006)
@@ -1007,7 +1037,7 @@ def export(s, out, pics):
     J, Wt = top4(W2)
     V = s.V - [0, r.cfg['keep_figure']['lower'], 0]
     mat = B.material('jacket', alb[:, :, ::-1], mr[:, :, ::-1], nor[:, :, ::-1], jpg=93 if len(alb) > SIZE else 0)
-    m = B.mesh('jacket', V, unit2(s.N), s.UV * [1, -1] + [0, 1], J, Wt, s.T, mat)
+    m = B.mesh('jacket', V, unit2(s.lit()), s.UV * [1, -1] + [0, 1], J, Wt, s.T, mat)
     idx = {k: 2 + i for i, k in enumerate(names)}
     kids = {k: [idx[c] for c in r.names if r.parent[c] == k] + [idx[h] for h, b in on.items() if b == k] for k in r.names}
     g.nodes = (

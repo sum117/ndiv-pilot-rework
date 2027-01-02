@@ -10,17 +10,25 @@
  },
  "ual/Walk": {
   "mixamo": "walk",
-  "head_pitch": 20,
+  "head_pitch": 5,
   "own_length": true,
   "ground": 1.695,
-  "floor": "lowest"
+  "floor": "lowest",
+  "even": [1, 1, 0.6],
+  "soft": 1.2,
+  "knees": 0.06,
+  "begin": "Idle"
  },
  "ual/Jog_Fwd": {
   "mixamo": "run_medium",
-  "head_pitch": 18,
+  "head_pitch": 8,
   "own_length": true,
   "ground": 3.66,
-  "floor": "lowest"
+  "floor": "lowest",
+  "even": [1, 1, 0.6],
+  "soft": 0.6,
+  "knees": 0.06,
+  "begin": "Idle"
  },
  "ual/Sitting_Idle": {
   "mixamo": "sit_a",
@@ -349,6 +357,7 @@
   ]
  },
  "dance/sprint": {
-  "mixamo": "sprint"
+  "mixamo": "sprint",
+  "head_pitch": 8
  }
 }

@@ -1,4 +1,5 @@
 {
+  "files": ["yashiro", "kurenai", "type99", "type77"],
  "height": 1.838,
  "original": "apose_web_rigged",
  "hair": {"styles": ["bob", "braid", "cap", "medium", "pigtails", "pixie", "ponytail", "spacebuns", "topbun", "twintails"], "cap": "cap"},
@@ -6,6 +7,7 @@
  "jackets": ["bomber", "maverick", "puffa", "circuit", "varsity", "sherpa", "rescue"],
  "neck_cut": 1.538,
  "finger_length": 0.106,
+ "wrists": {"from": [-0.09, -0.06], "room": [[-0.04, 0.024], [-0.03, 0.026], [-0.02, 0.03], [0.005, 0.032], [0.02, 0.1]]},
  "keep_figure": {"hide": {"behind": {"x": 0.095, "y": [1.27, 1.42], "z": -0.03}}},
  "arm_starts": {"top": 0.215, "armpit": 0.18, "width": [0.07, 0.13]},
  "shoulder": {"melt": 0.03, "round": 0.05, "ball": [0.042, 0.042, 0.042], "reach": [0.13, 0.19], "inner": [0.07, 0.115], "rounds": 14},
@@ -23,7 +25,7 @@
   },
   "hardsuit": {
    "mesh": "hardsuit",
-   "game": {"bald": "hardsuit_hd_rigged", "prefixes": ["hsd_"], "studio_holds": false},
+   "game": {"bald": "hardsuit_hd_rigged", "switched": true, "studio_holds": false},
    "head_dz": -0.014,
    "neck_fit": [0.98, 0.86],
    "waist": 1.06,
@@ -76,7 +78,7 @@
    "game": {"bald": "female_uniform_rigged", "prefixes": ["fu_"], "studio_holds": false}, "head_dz": -0.01, "neck_fit": [0.98, 0.86], "waist": 0.815, "sleeve_head": [0.158, 0.3], "boot_top": 0.245},
   "undersuit": {
    "like": "hardsuit",
-   "game": {"prefixes": ["msf_"], "jackets": ["msf_"]},
+   "game": {"switched": true, "jackets": ["msf_"]},
    "under_jacket": {"slim": "casual", "above": [1.03, 1.07], "cuff": [0.575, 0.60], "collar": [1.462, 1.482], "gap": 0.002},
    "a_pose": {"shoulder_drop": 0.5, "drop_undone": 0.5},
    "arms_out": {"upperarm": 7, "lowerarm": 11, "hand": 11}

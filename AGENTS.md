@@ -5,7 +5,7 @@ A mod for Never Die in Vain, a Godot 4.7 fan game: new bodies, hair, jackets, sh
 ## Always
 
 - **Change the source, never the result.** The numbers in `pilots/`, `jackets/` and `config/` decide everything, and the tools turn them into models. `work/` and `out/` are built again each time.
-- **No code in the mod.** It holds models, textures, animations, data and two shaders. The game refuses anything else. If an idea needs a change in the game's code, say so and stop.
+- **No code in the mod.** It holds models, textures, animations, data and shaders. The game refuses anything else. If an idea needs a change in the game's code, say so and stop.
 - **Keep the proportions.** The drawings in `pilots/<body>/refs` decide the shape of each body. A jacket, a clip or a repair must not make hips, arms or shoulders narrower.
 - **Look at it before you call it done.** In the game's light, in motion, on both bodies if it touches both. Say how you checked: in the game, in pictures, by a measurement, or only by reading.
 - **Mixamo files stay out of the repository**, also changed ones. So do files from the game's own packs.

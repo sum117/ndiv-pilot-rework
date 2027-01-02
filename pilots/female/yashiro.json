@@ -1,0 +1,85 @@
+{
+ "outfit": {
+  "of": "uniform",
+  "game": {
+   "file": "yashiro_rigged",
+   "wears": "yashiro"
+  }
+ },
+ "paint": {
+  "of": "uniform",
+  "marks": {
+   "stripes": [],
+   "lamps": []
+  },
+  "patches": [], "mirror": [{"box": [[0.011, 1.335, -0.03], [0.2, 1.62, 0.3]]}],
+  "ramps": {
+   "cloth": {
+    "steps": [
+     [
+      0,
+      [
+       13,
+       14,
+       10
+      ]
+     ],
+     [
+      9.5,
+      [
+       42,
+       44,
+       32
+      ]
+     ],
+     [
+      21,
+      [
+       62,
+       66,
+       48
+      ]
+     ]
+    ],
+    "soft": 2.2
+   }
+  },
+  "redraw": {
+   "words": "a dark olive military dress jacket with lapels, a white shirt and a dark olive tie",
+   "broken": "the white shirt collar is torn and blotchy and white scraps lie on the coat beside it, black smudges lie on the lapels, the shoulders, the chest and the armpits, the lapel notches are bent, some shadows have ragged borders",
+   "extra": "There are no buttons, no pins, no medals, no gold and no shoulder boards, because those are separate objects that are added later: plain cloth in those places. The shirt collar is clean white with one pale grey shadow and ends in two neat points beside the tie knot. The lapels have one clean notch each. One breast pocket welt on her left, two hip pockets with flaps, one seam down each side. One thin straight line in the middle of the front where the jacket closes. Cloth colour RGB 62 66 48, shadow RGB 42 44 32, lines RGB 13 14 10. ",
+   "front_first": 0.125
+  }
+ },
+  "trim": {
+    "colours": {"cloth": [62, 66, 48], "cloth_shade": [42, 44, 32], "lining": [222, 224, 232], "line": [17, 18, 13], "gold": [204, 162, 92], "gold_light": [246, 216, 146], "gold_shade": [146, 102, 44], "leather": [40, 40, 44], "leather_shade": [22, 22, 26], "leather_light": [82, 83, 90]},
+    "parts": [
+      {"kind": "board", "both": true, "stiff": true, "x": [0.078, 0.172], "z": -0.045, "width": 0.046, "thick": 0.0035, "edge": 0.0036, "bars": [[0.007, 0.0072], [0.0195, 0.0072]]},
+      {"kind": "button", "both": true, "stiff": true, "radius": 0.006, "side": "top", "at": [[0.095, -0.045]], "out": 0.005},
+      {"kind": "button", "radius": 0.0102, "facing": 0.3, "at": [[-0.004, 1.322], [-0.004, 1.248], [-0.004, 1.174], [-0.004, 1.1]]},
+      {"kind": "button", "both": true, "radius": 0.008, "at": [[0.1, 1.098]]},
+      {"kind": "button", "both": true, "radius": 0.0068, "side": "top", "at": [[0.616, -0.028], [0.633, -0.028], [0.65, -0.028]]},
+      {"kind": "bars", "both": true, "stiff": true, "at": [0.071, 1.492], "size": [0.0052, 0.0185], "gap": 0.0085, "tilt": -8, "out": 0.0035},
+      {"kind": "ribbons", "at": [0.06, 1.418], "ribbon": [0.015, 0.0108], "rows": [["h", "g", "e", "a", "j"], ["k", "b", "f", "c", "m"]], "ribbons": {"h": [[[54, 64, 96], 2], [[198, 171, 105], 1], [[54, 64, 96], 2]], "g": [[[94, 128, 144], 3], [[210, 191, 141], 2]], "e": [[[49, 83, 77], 3], [[198, 171, 105], 1], [[49, 83, 77], 3]], "a": [[[141, 52, 53], 3], [[224, 221, 214], 1], [[141, 52, 53], 3]], "j": [[[150, 57, 56], 4], [[220, 218, 209], 1]], "k": [[[83, 111, 80], 2], [[220, 218, 209], 1], [[83, 111, 80], 2]], "b": [[[64, 98, 131], 2], [[220, 218, 209], 1], [[64, 98, 131], 2]], "f": [[[150, 57, 56], 1], [[220, 218, 209], 1], [[54, 64, 96], 1], [[220, 218, 209], 1], [[150, 57, 56], 1]], "c": [[[172, 138, 77], 1], [[101, 38, 43], 3], [[172, 138, 77], 1]], "m": [[[150, 57, 56], 1], [[198, 171, 105], 1], [[150, 57, 56], 1], [[198, 171, 105], 1], [[150, 57, 56], 1]]}}
+    ]
+  },
+  "face": {
+    "head": {"ear": {"soft": 17}},
+    "colors": {"ring": [92, 52, 28], "iris": [206, 150, 82], "iris_dark": [120, 74, 40], "iris_light": [240, 196, 124], "pupil": [52, 28, 20], "lash": [44, 26, 22], "brow": [122, 82, 48], "line": [150, 84, 70]},
+    "eye": {
+      "white": [[27.6, 80.2], [31, 76], [37, 73.4], [47.5, 72], [58, 72.8], [65, 76.6], [69.5, 83], [69, 88], [60, 91], [48, 91.4], [38, 88.6], [31.5, 84.2]],
+      "white_shade": [[27, 81], [32, 82.6], [38, 85.8], [48, 88], [58, 87.4], [65, 85], [70, 82], [71, 88], [60, 93], [48, 94], [36, 91], [28, 84]],
+      "iris": {"c": [48, 81.6], "r": [11.6, 11.2], "ring": 1.6},
+      "pupil": {"c": [48.2, 82.6], "r": [4.2, 5.0]},
+      "glow": {"c": [48.4, 75.2], "r": [6.6, 3.2]},
+      "lash": [[24, 79], [27, 83.4], [32, 88], [39, 92], [48, 94.4], [58, 95], [66, 94.8], [72, 94.4], [76.6, 95.6], [75.4, 92.4], [80.4, 90.4], [75, 88.4], [72, 84.6], [70.6, 80.4], [69.4, 84], [68.6, 87], [60, 89.8], [48, 90], [38.6, 87.6], [32, 83.6], [28, 80.4]],
+      "lower": {"pts": [[42, 71.6], [50, 71], [58, 71.8], [64, 75], [68.6, 79.6]], "w": [0.2, 0.7, 1.2, 1.3, 0.5]},
+      "crease": {"pts": [[22, 89], [30, 94], [40, 98], [52, 100], [64, 99.6]], "w": [0.2, 1.1, 1.3, 1.1, 0.2]},
+      "brow": [[15.5, 99.6], [16.4, 103.2], [21, 106.2], [31, 109.6], [42, 112.2], [54, 113.8], [65, 113.8], [76.5, 111.2], [65, 111.2], [54, 110.4], [43, 108], [32, 105], [23, 101.6]]
+    },
+    "highlights": {"left": [[43.4, 86, 3.6, 2.4, 15], [54.6, 77.6, 1.5, 1.8, -20]], "right": [[-52.6, 86, 3.6, 2.4, 15], [-41.4, 77.6, 1.5, 1.8, -20]]},
+    "nose": [[-4.4, 54], [-7.4, 43], [-10.2, 36], [-7.6, 31.6], [-3.6, 27.8], [-2.6, 29.6], [-3.4, 40]],
+    "mouth": [{"pts": [[-21.5, 7], [-14, 4.2], [-6, 3.4], [0, 3.5], [6, 3.4], [14, 4.2], [21.5, 7.2]], "w": [0.5, 1.6, 1.1, 1, 1.1, 1.6, 0.5]}],
+    "lip": {"pts": [[-6.5, -5.6], [0, -6.8], [6.5, -5.6]], "w": [0.3, 1.8, 0.3]}
+  }
+}

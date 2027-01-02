@@ -7,7 +7,7 @@
 
 Credit: "Pilot Rework by sum117".
 
-`shaders/set4_skin.gdshader` and `shaders/set4_hair_tint.gdshader` are the game's own shaders, changed by sum117 on 2026-12-31. A cel light was added.
+`shaders/set4_skin.gdshader` and `shaders/set4_hair_tint.gdshader` are the game's own shaders, changed by sum117 on 2026-12-31 and 2027-01-02. A cel light and a drawn look for the comms camera were added. `shaders/pilot_comms_face.gdshader` is a new shader by sum117 that takes the place of the game's own of that name and uses its inputs.
 
 ## Other people's work
 

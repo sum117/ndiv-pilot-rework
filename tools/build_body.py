@@ -76,6 +76,10 @@ for g in O.get('reshape', []):
         W = np.c_[to[:, 0] * sx, to[:, 1], V[i, 2] + quad(to[:, 0], to[:, 1]) @ k - quad(fr[:, 0], fr[:, 1]) @ k]
         for a, w in zip(i, W):
             V[np.linalg.norm(V - V[a], axis=1) < 1e-5] = w
+if 'cut' in O:
+    from tools import tailor
+
+    F = tailor.drop(V, F, O['cut'].get('drop', []))
 Vb, Fb = load(cfg['head_from'])
 
 
@@ -116,6 +120,16 @@ if O['mesh'] != cfg['head_from']:
     Hv[:, 2] += O['head_dz']
 else:
     V, F = submesh(V, F, c != c[Cb[:, 1].argmax()])
+if 'ears' in O:
+    from tools import tailor
+
+    Hv = tailor.flat_ears(Hv, O['ears'])
+if 'head_shape' in O:
+    from tools import tailor
+
+    Hv = tailor.pull(Hv, O['head_shape'])
+if 'width' in O.get('cut', {}):
+    V, F, _ = tailor.close(V, F, np.ones(len(F), bool), O['cut'])
 nb = len(V)
 isheadV = np.r_[np.zeros(nb, bool), np.ones(len(Hv), bool)]
 V = np.concatenate([V, Hv])
@@ -328,6 +342,31 @@ for e, fs in E.items():
 bpy.ops.object.mode_set(mode='EDIT')
 bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.unwrap(method='MINIMUM_STRETCH', fill_holes=False, iterations=60, margin=0.002)
+isl = comps(len(F), [fs for fs in E.values() if len(fs) == 2 and lab[fs[0]] == lab[fs[1]]])
+for how in ('ANGLE_BASED', 'CONFORMAL'):  # a piece that came out much longer than it is on the body is unwrapped in another way
+    bpy.ops.object.mode_set(mode='OBJECT')
+    me.uv_layers[0].data.foreach_get('uv', (uv := np.zeros(len(me.loops) * 2)))
+    at = np.array([p.loop_start for p in me.polygons])
+    bad = []
+    for k in np.unique(isl):
+        f = np.nonzero(isl == k)[0]
+        q = np.concatenate([uv.reshape(-1, 2)[at[i] : at[i] + len(F[i])] for i in f])
+        flat = (
+            sum(abs(np.cross(*(np.c_[t[1:3] - t[0], np.zeros(2)]))[2]) for i in f for t in [uv.reshape(-1, 2)[at[i] : at[i] + len(F[i])]])
+            / 2
+        )
+        solid = np.ptp(V[np.unique(np.concatenate([F[i] for i in f]))], 0)
+        area = sum(np.linalg.norm(np.cross(V[F[i][1]] - V[F[i][0]], V[F[i][2]] - V[F[i][0]])) for i in f) / 2
+        if np.ptp(q, 0).max() / (flat + 1e-12) ** 0.5 > 4 * np.linalg.norm(solid) / area**0.5:
+            bad.append(k)
+    for i, p in enumerate(me.polygons):
+        p.select = isl[i] in bad
+    bpy.ops.object.mode_set(mode='EDIT')
+    if not bad:
+        break
+    print('unwrapped again', how, [lab[np.nonzero(isl == k)[0][0]] for k in bad])
+    bpy.ops.uv.unwrap(method=how, fill_holes=False, margin=0.002)
+bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.select_all(action='SELECT')
 bpy.ops.uv.average_islands_scale()
 bpy.ops.object.mode_set(mode='OBJECT')
@@ -351,7 +390,6 @@ key = lambda l: (
 ls = np.array([p.loop_start for p in me.polygons])
 lt = np.array([p.loop_total for p in me.polygons])
 lf = np.repeat(np.arange(len(F)), lt)
-isl = comps(len(F), [fs for fs in E.values() if len(fs) == 2 and lab[fs[0]] == lab[fs[1]]])
 for k in np.unique(isl):
     m = isl[lf] == k
     d = D.get(key(lab[np.nonzero(isl == k)[0][0]]), 1.0)
@@ -434,6 +472,22 @@ for v in ms.vertices:
     for g in v.groups:
         Ws[v.index, g.group] = g.weight
 print('heat: unweighted verts', int((Ws.sum(1) < 1e-4).sum()), 'of', len(Vs))
+lost = Ws.sum(1) < 1e-4
+if lost.any() and not lost.all():
+    # bone heat leaves points out that see no bone, such as the top of a raised pad: they take the weights around them
+    Vn = np.array(Vs)
+    good = np.nonzero(~lost)[0]
+    for i in np.nonzero(lost)[0]:
+        Ws[i] = Ws[good[np.linalg.norm(Vn[good] - Vn[i], axis=1).argmin()]]
+    a, b = np.array(list(edges(Fs))).T
+    a, b = np.r_[a, b], np.r_[b, a]
+    k = lost[a]
+    a, b = a[k], b[k]
+    n = np.maximum(np.bincount(a, minlength=len(Vs)), 1)[:, None]
+    for _ in range(200):
+        s = np.zeros_like(Ws)
+        np.add.at(s, a, Ws[b])
+        Ws[lost] = (s / n)[lost]
 from mathutils.bvhtree import BVHTree
 from mathutils.interpolate import poly_3d_calc
 

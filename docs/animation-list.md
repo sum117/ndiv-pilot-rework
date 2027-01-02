@@ -1,6 +1,6 @@
 # Every clip the game plays on our pilots
 
-The cases are in `config/clip_cases.json`, the sources in `config/clips.json`, and `tools/clipcheck.py` measured the numbers (31 December 2026).
+The cases are in `config/clip_cases.json`, the sources in `config/clips.json`, and `tools/clipcheck.py` measured the numbers (31 December 2026; walk, jog and sprint on 1 January 2027).
 Each case is played by the game's own code on all outfits. The numbers are the worst of all outfits and both bodies, in cm on a pilot 1.84 m tall; before → after. In the base she stands 1.36 m, so 1 cm here is 0.74 cm there.
 
 What the code does to every clip (`set4_pilot.gd:657-678`): collarbones 60 % to the rest pose, head tipped back 25 degrees, hips moved to the pilot's own height; the clip's fingers are dropped, the hand poses `Grip_*` of `UAL_Hand.glb` are laid over. The drill is the exception.
@@ -21,8 +21,8 @@ What the code does to every clip (`set4_pilot.gd:657-678`): collarbones 60 % to 
 
 | case | clip | who and when | looped | what the code adds | now | hand, forearm in body | upper arm in chest | hand twist | forearm twist | elbow volume | lowest sole |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| walk | UAL1 Walk_Loop | walking in the base and in the field | yes |  | Mixamo, Walking (with a swagger) | 0.0 → 0.0 | 2.1 → 1.4 | 26 → 25 | 25 → 26 | 0.96 → 0.96 | -0.8 → -0.5 |
-| jog | UAL1 Jog_Fwd_Loop | running in the field, other players' older runs | yes |  | Mixamo, Medium Run | 0.0 → 0.0 | 0.0 → 1.5 | 28 → 27 | 8 → 6 | 0.75 → 0.80 | -1.0 → -0.5 |
+| walk | UAL1 Walk_Loop | walking in the base and in the field | yes |  | Mixamo, Standard Walk | 0.0 → 0.0 | 2.1 → 3.1 | 26 → 25 | 25 → 3 | 0.96 → 1.01 | -0.8 → -0.7 |
+| jog | UAL1 Jog_Fwd_Loop | running in the field, other players' older runs | yes |  | Mixamo, Medium Run | 0.0 → 0.0 | 0.0 → 0.6 | 28 → 29 | 8 → 6 | 0.75 → 0.83 | -1.0 → -0.5 |
 | sprint | dance/sprint.json | Shift in the base | yes | the turns of 15 bones, collarbones and fingers left alone | Mixamo, Sprint | - → 0.0 | - → 2.2 | - → 36 | - → 38 | - → 0.76 | - → -2.5 |
 
 ## Sitting

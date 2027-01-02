@@ -1,8 +1,76 @@
 {
 	"id": "pilot_rework",
 	"name": "Pilot Rework",
-	"version": "1.0",
+	"version": "1.1",
 	"author": "sum117",
-	"description": "New bodies for the female and male pilot: casual clothes, hardsuit and uniform, with hair and jackets to match, cel shading and refitted movement.",
-	"game_version": "0.8"
+	"description": "New bodies for the female and male pilot, and new models of Capt. Kurenai, Lt. Yashiro and Col. Kuze: casual clothes, hardsuit and uniform, with hair and jackets to match, cel shading and refitted movement.",
+	"game_version": "0.8",
+	"settings": [
+		{
+			"id": "yashiro_hair",
+			"name": "YASHIRO'S HAIR",
+			"hint": "The women's style MEDIUM becomes Lt. Yashiro's long hair. Any hair color works.",
+			"default": false
+		},
+		{
+			"id": "kurenai_hair",
+			"name": "KURENAI'S HAIR",
+			"hint": "The women's style TOP BUN becomes Capt. Kurenai's bun with the long front locks. Any hair color works.",
+			"default": false
+		},
+		{
+			"id": "kuze_hair",
+			"name": "KUZE'S HAIR",
+			"hint": "The men's style SLICKED BACK becomes Col. Kuze's hair. Any hair color works.",
+			"default": false
+		},
+		{
+			"id": "long_braid_hair",
+			"name": "HAIR: LONG WITH BRAID",
+			"hint": "The women's style BRAID becomes long hair with two side braids and a blue bow. Any hair color works, the bow stays blue.",
+			"default": false
+		},
+		{
+			"id": "long_straight_hair",
+			"name": "HAIR: LONG STRAIGHT",
+			"hint": "The women's style PONYTAIL becomes very long straight hair. Any hair color works.",
+			"default": false
+		},
+		{
+			"id": "over_eye_hair",
+			"name": "HAIR: OVER ONE EYE",
+			"hint": "The women's style PIGTAILS becomes long hair that covers one eye. Any hair color works.",
+			"default": false
+		},
+		{
+			"id": "man_bun_hair",
+			"name": "HAIR: MAN BUN",
+			"hint": "The men's style MEDIUM becomes swept back hair with a loose bun. Any hair color works.",
+			"default": false
+		},
+		{
+			"id": "hardsuit_black_orange",
+			"name": "HARDSUIT: BLACK AND ORANGE",
+			"hint": "Both pilots wear the black and orange hardsuit of version 1 instead of the purple Type-99.",
+			"default": false
+		},
+		{
+			"id": "hardsuit_type77",
+			"name": "HARDSUIT: TYPE-77",
+			"hint": "Both pilots wear the black and white Type-77 instead of the Type-99.",
+			"default": false
+		},
+		{
+			"id": "hardsuit_black_armour",
+			"name": "HARDSUIT: BLACK ARMOR",
+			"hint": "The male pilot wears plain black armor with a gray Canadian flag. It goes before the other two hardsuits.",
+			"default": false
+		},
+		{
+			"id": "yashiro_blue_eyes",
+			"name": "YASHIRO: BLUE EYES",
+			"hint": "Lt. Yashiro has blue eyes instead of the amber ones of the portrait.",
+			"default": false
+		}
+	]
 }

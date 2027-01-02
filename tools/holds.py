@@ -2,7 +2,7 @@
 A can or a mug sits where the grasp closed (tools/grasp.py), a smoke between the index and the middle finger. Writes the mod's patch of data/prop_holds.json.
 The released studio cannot read a saved hold (it looks for a bone called hand_hand_r; fixed in the game's source on 2026-12-30), so the bald bodies it shows get none where the game has none of its own. Take `studio_holds` out of body.json once that build is out."""
 
-import sys, json, os, shutil, numpy as np, cv2
+import sys, json, os, glob, shutil, numpy as np, cv2
 from concurrent.futures import ProcessPoolExecutor
 
 sys.path.insert(0, __file__.rsplit('/', 2)[0])
@@ -90,23 +90,34 @@ def picture(name, prop, h, yaws):
     return np.hstack([shoot(X, Tn[near], UV[near], vn, tex, y, p, tuple(c), 0.3, (300, 300)) for y, p in yaws])
 
 
+def held(name):
+    """Every prop in this pilot's hand: {prop: (its settings, its axes, its place in the game's measure)}."""
+    r = PilotRig(name)
+    return {prop: (h, B, o / prop_scale(r)) for prop, h in r.cfg['holds'].items() for B, o, _ in [place(r, h)]}
+
+
 if __name__ == '__main__':
-    out = {}
+    out, options = {}, {}
     every = [p for b in project.bodies() for p in project.pilots(b)]
+    with ProcessPoolExecutor(6) as ex:
+        placed = dict(zip(every, ex.map(held, every)))
     for name in every:
-        r = PilotRig(name)
-        files = [g for g, p, w, cap in project.exports() if p == name and (w or project.outfit(name)['game'].get('studio_holds', True))]
-        for prop, h in r.cfg['holds'].items():
-            B, o, _ = place(r, h)
-            o = o / prop_scale(r)
-            for f in files:
-                out[f'{prop} @ {f}.glb'] = entry(prop, f + '.glb', h, B, o)
+        files = [
+            (out, g)
+            for g, p, w, cap in project.exports()
+            if p == name and not g.startswith('pilot_rework/') and (w or project.outfit(name)['game'].get('studio_holds', True))
+        ] + [(options.setdefault(i, {}), g) for i, g, _, p in project.redressed() if p == name]
+        for prop, (h, B, o) in placed[name].items():
+            for to, f in files:
+                to[f'{prop} @ {f}.glb'] = entry(prop, f + '.glb', h, B, o)
             e = entry(prop, name, h, B, o)
             print(name, prop, e['pos_cm'], e['rot_deg'])
+    patch = f'patches/{project.mod()["id"]}/data/prop_holds.json'
     shutil.rmtree('work/data/patches', ignore_errors=True)
-    p = f'work/data/patches/{project.mod()["id"]}/data/'
-    os.makedirs(p)
-    json.dump(out, open(p + 'prop_holds.json', 'w'), indent=1)
+    [os.remove(f) for f in glob.glob(f'work/data/options/*/{patch}')]
+    for p, d in [(patch, out)] + [(f'options/{i}/{patch}', d) for i, d in options.items()]:
+        os.makedirs(os.path.dirname('work/data/' + p), exist_ok=True)
+        json.dump(d, open('work/data/' + p, 'w'), indent=1)
     open('work/data/holds.done', 'w').close()
     if len(sys.argv) > 1:
         jobs = [(n, p, h, [(0, 0), (-90, 0), (90, 0), (180, 0)]) for p, h in project.body(every[0])['holds'].items() for n in every]

@@ -4,18 +4,21 @@ New pilots for [Never Die in Vain](https://github.com/NeverDieInVain/never-die-i
 
 ![Before and after, in the casual clothes, the hardsuit and the uniform](docs/media/before_after.jpg)
 
-**[Download v1](https://github.com/sum117/ndiv-pilot-rework/releases/latest/download/pilot_rework.zip)** (84 MB, for version 0.8 of the game)
+**[Download v1.1](https://github.com/sum117/ndiv-pilot-rework/releases/latest/download/pilot_rework.zip)** (99 MB, for version 0.8 of the game)
 
 ## What's in it
 
 - New bodies for the female and the male pilot, in casual clothes, hardsuit and officer's uniform
-- 16 hairstyles, 9 for her and 7 for him
+- Capt. Kurenai, Lt. Yashiro and Col. Kuze, made after their portraits. Kurenai's coat swings when she walks
+- 16 hairstyles, 9 for her and 7 for him. Switches under SETTINGS > MOD SETTINGS give your pilot the hair of Yashiro, Kurenai or Kuze, or one of four more: long with side braids, long and straight, over one eye, man bun
+- The purple Type-99 hardsuit. Switches change it into the black and white Type-77, the black and orange one or, for him, plain black armor
 - 7 jackets for each of them, cut to the new bodies. The game's hats and glasses fit too
 - Cel shading
+- Drawn faces that talk on the radio, with SETTINGS > AESTHETICS > PILOT COMMS on CAMERA or VN LARGE
 - New movement: idle, walk, jog, sprint, sitting, talking, the phone, and the arm that drinks, smokes and salutes
-- Lighter models. Her hardsuit went from 30k triangles to 6k
+- Lighter models. Her hardsuit with hair went from 38k triangles to 21k
 
-Hair, skin and eye colors still come from your pilot. The mod has no scripts, only models, textures, animations and two shaders.
+Hair, skin and eye colors still come from your pilot. The mod has no scripts, only models, textures, animations and shaders.
 
 ![The walk, in hardsuit and uniform](docs/media/walk.gif)
 
@@ -36,13 +39,12 @@ Every release is scanned with VirusTotal. The link to the report and the checksu
 
 ## Known problems
 
-- The purple hardsuit from 0.8 isn't remade yet. While the mod is on, everyone wears the black and orange one.
-- Capt. Kurenai, Col. Kuze and Lt. Yashiro have their own models, so they still have the old proportions.
+- When Capt. Kurenai jogs, a boot shows through the back of her coat for a moment.
 - In the award ceremony the saluting hand goes into the hair.
 - Feet slide a little when a pilot runs in the field.
 - When a BETA grabs a pilot, the arms and legs don't follow the grip.
 - It hasn't been tested in multiplayer.
-- Another mod that replaces the game's skin or hair shader won't work together with this one.
+- Another mod that replaces the game's skin, hair or comms face shader won't work together with this one.
 
 The full list is in the [issues](https://github.com/sum117/ndiv-pilot-rework/issues), and the plan is on the [board](https://github.com/users/sum117/projects/5). Found something else? [Open an issue](https://github.com/sum117/ndiv-pilot-rework/issues/new/choose) with a screenshot.
 

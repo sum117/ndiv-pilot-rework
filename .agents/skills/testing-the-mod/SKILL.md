@@ -9,7 +9,7 @@ Start with what takes seconds, end in the game. Commands and the full list are i
 
 | You changed | Look at | Measure |
 |---|---|---|
-| Hair | `hair_look`, with `CAP=1` for hats, then `celview` | `hair_outline` |
+| Hair | `hair_clay` for the shape, `hair_look` with `CAP=1` for hats, then `celview` | `hair_outline`, `hair_clear` |
 | Jacket | `gamelook` with the jacket, front, side and back, standing and in the walk | `sleevecheck` |
 | Body or outfit | `gamelook` in the walk, the jog and sitting, also under a jacket | `joints`, `armcheck` |
 | Animation | `clip_sheet`, then a film with `clip_run` | `clipcheck`, `solecheck` |

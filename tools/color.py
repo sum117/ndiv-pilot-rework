@@ -55,18 +55,17 @@ def build(name):
     edge = lambda d: smooth01(d / 0.0028 + 0.5)
     curve = lambda c, v: PchipInterpolator(c['at'], c['y'])(np.clip(v, c['at'][0], c['at'][-1]))
     q = H['shadow']
-    k = (
-        edge(curve(q['top_by_z'], z) - y)
-        * edge(y - curve(q['bottom_by_angle'], np.degrees(np.arctan2(ax, z - q['axis_z']))))
-        * (z < q['front'])
-    )
-    # the inside of the ear: shapes in a box from its front to its back and from its lobe to its top
+    top = curve(q['top_by_z'], z) - y
+    if q.get('steep'):  # the border is as soft where the curve drops, as behind a square jaw
+        top /= np.hypot(1, (curve(q['top_by_z'], z + 5e-4) - curve(q['top_by_z'], z - 5e-4)) / 1e-3)
+    k = edge(top) * edge(y - curve(q['bottom_by_angle'], np.degrees(np.arctan2(ax, z - q['axis_z'])))) * (z < q['front'])
+    # the inside of the ear: shapes in a box from its front to its back and from its lobe to its top, with a border as "soft" as so many 512ths of it
     w = 512
     u, v = (z - e['z'][1]) / (e['z'][0] - e['z'][1]) * w, (y - e['y'][0]) / (e['y'][1] - e['y'][0]) * w
     m = np.zeros((w, w), np.uint8)
     for h in e['hollows']:
         cv2.fillPoly(m, [np.round(face.smooth(h) * w * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
-    hollow = ndimage.map_coordinates(cv2.GaussianBlur(m, (0, 0), 4) / 255.0, [v, u], order=1) * (n[:, 2] > e['faces'])
+    hollow = ndimage.map_coordinates(cv2.GaussianBlur(m, (0, 0), e.get('soft', 4)) / 255.0, [v, u], order=1) * (n[:, 2] > e['faces'])
     k = np.where(ear, hollow, k)[hd]
     L[hd] = LIGHT['skin'] * (1 - k) + SHADE['skin'] * k
     # a colour that a neighbouring view lays where it does not belong: [{"ramp", "boxes": [out from, out to, y from, y to], "but": true keeps the ramp in the boxes only, false takes it away there, "else": the ramp instead, "light", "under"}]
@@ -134,6 +133,26 @@ def build(name):
         if 'except' in q:
             m &= ~inside(y, q['except'])
         L[m] = np.clip(L[m], *q['light'])
+        if 'soft_front' in q:
+            # the dark band inside the legs gives the jeans their form, but from the front it runs out of the shade at the fork and reads as a wet patch: there it gets a middle tone, and from behind it stays as drawn
+            t = q['soft_front']
+            m = np.char.startswith(lab, 'leg') & (mat == R_(q['ramp']))
+            s = (t['middle'] - ax) / np.hypot(t['middle'] - ax, z)  # 1 on the inside of the leg, 0 in front and behind
+            k = smooth01((n[:, 2] + 0.02) / 0.1 + 0.5)
+            k *= smooth01((t['from'] - t['point'] * smooth01((s - 0.35) / 0.6) - y) / 0.004 + 0.5)
+            k *= smooth01((-n[:, 0] * np.sign(x) - 0.05) / 0.12) * smooth01((y - t['to']) / 0.02)
+            L[m] = (L + np.maximum(t['light'] - L, 0) * k)[m]
+    if 'seat' in P:
+        # the fold under the seat as a curve: the underside of each cheek in shade, and a line that thins out to both ends
+        q = P['seat']
+        of = lambda k: PchipInterpolator(q['x'], q[k])(np.clip(ax, q['x'][0], q['x'][-1]))
+        c = of('y')
+        m = (mat == R_(q['ramp'])) & (n[:, 2] < 0.25) & (ax < q['x'][-1])
+        L[m & (y > c) & (y < c + of('shade'))] = q['tone']
+        g = np.stack([-np.sign(x) * PchipInterpolator(q['x'], q['y'])(np.clip(ax, q['x'][0], q['x'][-1]), 1), np.ones(len(x)), 0 * x], 1)
+        g = np.linalg.norm(g - n * (g * n).sum(1, keepdims=True), axis=1)
+        k = smooth01((of('line') - np.abs(y - c) / np.maximum(g, 0.35)) / 0.002 + 0.5) * (m & (of('line') > 1e-4))
+        L = L * (1 - k) + np.minimum(L, 4) * k
     if 'marks' in P:
         marks.draw(P['marks'], list(P['accents']), pos, n, lab, L, mat, acc)
     col = np.zeros((len(L), 3))
@@ -155,8 +174,23 @@ def build(name):
         g = np.linalg.norm(g - n * (g * n).sum(1, keepdims=True), axis=1)
         a = (top * smooth01((q['line'] - np.abs(ax - xb) / np.maximum(g, 0.12)) / 0.0012 + 0.5))[:, None]
         col = col * (1 - a) + tones(P['ramps'][q['inside']], np.full(1, 4.0)) * a
+    for q in P.get(
+        'mirror', []
+    ):  # a place where one side of the drawing came out better: {"box": [[x, y, z], [x, y, z]] on her left side, "to": -1} paints her right side like it
+        from scipy.spatial import cKDTree
+
+        lo, hi = np.array(q['box'])
+        to = q.get('to', -1)
+        box = lambda p, g: ((p > lo - g) & (p < hi + g)).all(1) & ~hd
+        a, b = np.nonzero(box(pos * [-to, 1, 1], 0.01))[0], np.nonzero(box(pos * [to, 1, 1], 0))[0]
+        t = cKDTree(np.c_[pos[a] * [-1, 1, 1], n[a] * [-0.01, 0.01, 0.01]])
+        g, i = t.query(np.c_[pos[b], n[b] * 0.01], k=4, workers=4)
+        w = 1 / (g + 3e-4) ** 2
+        ok = g[:, 0] < 0.02
+        col[b[ok]] = ((col[a[i]] * w[..., None]).sum(1) / w.sum(1, keepdims=True))[ok]
     if 'patches' in P:
         marks.patches(P['patches'], pos, n, col)
+    marks.badges(P.get('badges', []), pos, n, col, ground=True)
     if 'button' in P:
         b = P['button']
         dx, dy = x - b['at'][0], y - b['at'][1]
@@ -210,6 +244,11 @@ if __name__ == '__main__':
         from tools import redraw
 
         full = redraw.bake_pilot(redraw.Pilot(name), full)
+        Q = project.paint(name).get('badges')
+        if Q:
+            col = full[on].astype(float)
+            marks.badges(Q, d['pos'], d['nrm'], col)
+            full[on] = col.clip(0, 255).astype(np.uint8)
     cv2.imwrite(f'work/look/atlas_{name}.png', full[..., ::-1])
     b = Body(name)
     from concurrent.futures import ProcessPoolExecutor

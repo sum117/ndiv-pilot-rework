@@ -8,6 +8,7 @@ sys.path.insert(0, ROOT)
 from types import SimpleNamespace as NS
 from tools.gltfrig import Rig, acc
 from tools.armcheck import game_pose, hips
+from tools.tuck import tuck
 
 so, src = f'{ROOT}/work/cache/draw.so', f'{ROOT}/tools/native/draw.c'
 if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src):
@@ -34,37 +35,6 @@ def camera(yaw, pitch=0.0):
     r = np.array([np.cos(y), 0, -np.sin(y)])
     f = np.array([np.sin(y) * np.cos(p), np.sin(p), np.cos(y) * np.cos(p)])
     return r, np.cross(f, r), f
-
-
-S = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
-
-
-def tuck(v, male, cloth):
-    """wardrobe_fit.gd, _shape: what the game does to every stored point between y 0.92 and 1.57 when a jacket is worn."""
-    v = v.copy()
-    m = (v[:, 1] >= 0.92) & (v[:, 1] < 1.57)
-    x, y, z = v[m].T.astype(float)
-    sg = np.sign(x)
-    ax = np.abs(x)
-    cx = 0.20 + (1.403 - y) * 0.423 if male else 0.167 + (1.403 - y) * 0.47
-    arm = S(cx - 0.114, cx - 0.045, ax)
-    chest = S(0.95, 1.14, y) * (1 - S(1.38, 1.51, y))
-    neck = S(1.37, 1.49, y) * (1 - S(0.09, 0.21, ax))
-    lerp = lambda a, b, t: a + (b - a) * t
-    if cloth:
-        x = x + sg * (arm * ((ax - cx) * 0.065 * S(0.94, 1.07, y)) + (1 - arm) * ax * 0.035)
-        z = z + (z + 0.015) * (0.04 + 0.14 * neck)
-        y = y + 0.019 * arm * S(1.32, 1.47, y)
-    else:
-        un = S(0.919, 1.004, y) * (1 - S(1.40, 1.495, y))
-        sh = S(1.20, 1.40, y) * S(0.072, 0.15, ax) * (1 - S(1.44, 1.51, y))
-        un = np.maximum(un, sh)
-        y = y - 0.055 * sh
-        x = x - sg * un * lerp(ax * 0.105, (ax - cx) * 0.52 + 0.023 * sh, arm)
-        fr = S(0, 0.095, z) * (1 - S(0.045, 0.099, ax))
-        z = lerp(z, -0.012, un * lerp(0.22 - fr * 0.14, 0.57, arm))
-    v[m] = np.c_[x, y, z]
-    return v
 
 
 class Look:
@@ -120,7 +90,7 @@ def posed(looks, clip, t, ual, male=False, tucked=None):
     for i, l in enumerate(looks):
         for p in l.parts:
             P = tuck(p.P, male, i > 0) if tucked and not p.name.startswith('hair') else p.P
-            A = (M @ p.ib)[:, :3]
+            A = (M[[looks[0].bones.index(n) for n in l.bones]] @ p.ib)[:, :3]  # (a jacket hangs on the bones of the same names)
             B = np.einsum('ij,ijkl->ikl', p.W, A[p.J])
             out.append((p, np.einsum('ikl,il->ik', B[:, :, :3], P) + B[:, :, 3], np.einsum('ikl,il->ik', B[:, :, :3], p.N)))
     return out
@@ -196,7 +166,16 @@ if __name__ == '__main__':
         clip, t = q[0].split('@')
         v = [float(x) for x in q[1:]]
         v += [0, 5, 0, 0.92, 0, 2.0][len(v) :]
-        R.append(shoot(posed(L, clip, float(t), ual, 'male' in who[0]), v[0], v[1], v[2:5], v[5], size))
+        R.append(
+            shoot(
+                posed(L, clip, float(t), ual, os.path.basename(who[0]).startswith(('male', 'm_', 'mhs_', 'msm_', 'mu_', 'flightm_'))),
+                v[0],
+                v[1],
+                v[2:5],
+                v[5],
+                size,
+            )
+        )
     n = int(os.environ.get('N', 6))
     R += [np.full_like(R[0], 222)] * (-len(R) % n if len(R) > n else 0)
     cv2.imwrite(sys.argv[1], np.vstack([np.hstack(R[i : i + n]) for i in range(0, len(R), n)])[..., ::-1])

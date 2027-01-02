@@ -20,8 +20,9 @@ A pilot id is `<body>_<outfit>`, like `female_casual`. A wig id is `<body>_hair_
 | Part | Files | Page |
 |---|---|---|
 | New part of any kind | | `docs/adding-parts.md` |
-| Hairstyle | `pilots/<body>/hair_<style>.json` | `docs/hair.md` |
+| Hairstyle | `pilots/<body>/hair_<style>.json` | `docs/fitting-hair.md` first, then `docs/hair.md` for the settings |
 | Jacket | `jackets/<style>.json` | `docs/jackets.md` |
+| Kurenai, Kuze, Yashiro | `pilots/<body>/<character>.json` | `docs/characters.md` |
 | Lines, folds and badges on clothes | `pilots/<body>/drawn/`, `redraw` in `paint.json` | `docs/redrawing-clothes.md` |
 | Shoulders, elbows, knees, armpits, hips under a jacket | `pilots/<body>/body.json` | `docs/body-shape.md` |
 | Colors and materials | `pilots/<body>/paint.json` | steps 3 and 4 in `docs/how-it-works.md` |

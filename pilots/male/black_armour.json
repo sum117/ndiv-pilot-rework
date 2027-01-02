@@ -1,0 +1,116 @@
+{
+ "outfit": {
+  "mesh": "black_armour",
+  "game": {"switched": true, "studio_holds": false},
+  "head_dz": -0.012,
+  "neck_fit": [1.0, 0.92],
+  "waist": 1.085,
+  "boot_top": 0.235,
+  "hard_edge": 45,
+  "a_pose": {"shoulder_drop": 0.75, "drop_undone": 0.8},
+  "arms_out": {"upperarm": 9, "lowerarm": 12, "hand": 12}
+ },
+ "under": {
+  "like": "black_armour",
+  "game": {"switched": true},
+  "a_pose": {"shoulder_drop": 0.5, "drop_undone": 0.5},
+  "arms_out": {"upperarm": 7, "lowerarm": 10, "hand": 10},
+  "under_jacket": {
+   "slim": "undersuit",
+   "above": [0.99, 1.03],
+   "cuff": [0.59, 0.615],
+   "neck": [1.48, 1.595],
+   "gap": 0.005,
+   "cloth": {"from": "casual", "above": 1.105, "light": 75, "plain": [38, 38, 47]}
+  }
+ },
+ "paint": {
+  "ramps": {
+   "skin": {"steps": [[0, [92, 48, 44]], [40, [222, 146, 124]], [66, [254, 192, 166]]], "soft": 5},
+   "plate": {
+    "steps": [[0, [11, 11, 14]], [6, [24, 24, 28]], [13.5, [39, 39, 43]], [21.5, [57, 57, 60]], [30, [77, 78, 80]], [41, [108, 109, 112]]],
+    "soft": 2.4
+   },
+   "cloth": {"steps": [[0, [14, 13, 18]], [8, [28, 27, 34]], [14.5, [42, 40, 48]], [23, [57, 56, 64]]], "soft": 2.4}
+  },
+  "materials": [
+   {"ramp": "skin", "chroma": [18, 999], "hue": [15, 85], "light": [38, 999], "height": [[1.5, 9]], "open": 2},
+   {"ramp": "cloth", "chroma": [3.1, 12], "hue": [-76, -40], "light": [-1, 27], "height": [[-1, 1.62]], "open": 1},
+   {"ramp": "plate", "chroma": [-1, 16], "light": [-1, 999], "height": [[-1, 1.62]], "open": 1, "rest": true}
+  ],
+  "roughness": {"skin": 225, "plate": 190, "cloth": 230},
+  "side_weight": 0.6,
+  "collar": {"ramp": "cloth", "above": 1.548, "within": 0.1},
+  "hands": {"ramp": "cloth", "from": 0.705},
+  "inner_leg": {"ramp": "cloth", "below": 0.86, "except": [0.41, 0.62], "light": [11, 20]},
+  "redraw": {
+   "words": "a soldier's black powered armour: matte charcoal armour plates on chest, belly, shoulders, upper arms, back, hips, knees and boots over a black cloth undersuit with thin folds, a high armoured collar, a small grey flag patch and grey chevrons on the upper arm",
+   "broken": "smeared and doubled shadow patches on the upper arms, the back plates and the boots, ragged borders between light and dark plates, black smudges, torn plate edges",
+   "extra": "Every plate is plain charcoal grey with one flat darker shadow tone, one thin light edge and one thin dark even outline. Leave the small flag patch and the chevrons exactly as they are. No colours."
+  },
+  "badges": [
+   {
+    "view": "top",
+    "clear": [-0.12, 0.015, 0.25, 0.42],
+    "plain": [57, 57, 60],
+    "shapes": [
+     [[22, 22, 26], [[-0.09235, 0.25843], [-0.01765, 0.25843], [-0.01765, 0.30358], [-0.09235, 0.30358]]],
+     [[166, 167, 166], [[-0.091, 0.26], [-0.019, 0.26], [-0.019, 0.302], [-0.091, 0.302]]],
+     [[72, 73, 75], [[-0.091, 0.26], [-0.073, 0.26], [-0.073, 0.302], [-0.091, 0.302]]],
+     [[72, 73, 75], [[-0.037, 0.26], [-0.019, 0.26], [-0.019, 0.302], [-0.037, 0.302]]],
+     [
+      [62, 62, 65],
+      [
+       [-0.05432, 0.29876],
+       [-0.05466, 0.29121],
+       [-0.05383, 0.29035],
+       [-0.04739, 0.29168],
+       [-0.04826, 0.28887],
+       [-0.04811, 0.28824],
+       [-0.04105, 0.28157],
+       [-0.04264, 0.2807],
+       [-0.0429, 0.28001],
+       [-0.0415, 0.27501],
+       [-0.04557, 0.27601],
+       [-0.04611, 0.27568],
+       [-0.0469, 0.27352],
+       [-0.05007, 0.27749],
+       [-0.0509, 0.27699],
+       [-0.04938, 0.26779],
+       [-0.05183, 0.26944],
+       [-0.05251, 0.26921],
+       [-0.055, 0.2635],
+       [-0.05749, 0.26921],
+       [-0.05817, 0.26944],
+       [-0.06062, 0.26779],
+       [-0.0591, 0.27699],
+       [-0.05993, 0.27749],
+       [-0.0631, 0.27352],
+       [-0.06389, 0.27568],
+       [-0.06443, 0.27601],
+       [-0.0685, 0.27501],
+       [-0.0671, 0.28001],
+       [-0.06736, 0.2807],
+       [-0.06895, 0.28157],
+       [-0.06189, 0.28824],
+       [-0.06174, 0.28887],
+       [-0.06261, 0.29168],
+       [-0.05617, 0.29035],
+       [-0.05534, 0.29121],
+       [-0.05568, 0.29876]
+      ]
+     ]
+    ]
+   },
+   {
+    "view": "top",
+    "on": "left",
+    "shapes": [
+     [[150, 151, 151], [[-0.075, 0.362], [-0.055, 0.35], [-0.035, 0.362], [-0.035, 0.368], [-0.055, 0.356], [-0.075, 0.368]]],
+     [[150, 151, 151], [[-0.075, 0.373], [-0.055, 0.361], [-0.035, 0.373], [-0.035, 0.379], [-0.055, 0.367], [-0.075, 0.379]]],
+     [[150, 151, 151], [[-0.075, 0.384], [-0.055, 0.372], [-0.035, 0.384], [-0.035, 0.39], [-0.055, 0.378], [-0.075, 0.39]]]
+    ]
+   }
+  ]
+ }
+}

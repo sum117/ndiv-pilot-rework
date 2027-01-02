@@ -6,7 +6,7 @@ sys.path.insert(0, __file__.rsplit('/', 2)[0])
 from tools import project
 
 S = 10
-X0, X1, Y0, Y1 = -100, 100, -40, 130  # px per mm and the window
+X0, X1, Y0, Y1 = -100, 100, -40, 150  # px per mm and the window
 
 
 def smooth(P, closed=True, n=14):
@@ -73,7 +73,16 @@ def draw(id):
         rgb = (rgb * (al * (1 - m))[..., None] + c * m[..., None]) / np.maximum(al * (1 - m) + m, 1e-6)[..., None]
         al = al * (1 - m) + m
 
+    def extra(k, over=False):
+        """Shades ("shapes") and strokes ("lines") that only this face has: points, colour, "both" for the other side too, "over" to lie on top of eyes and brows."""
+        for q in f.get(k, []):
+            if q.get('over', False) == over:
+                for o in (q, mirror(q)) if q.get('both') else (q,):
+                    put(poly(smooth(o['pts'])) if k == 'shapes' else stroke(o), C[q['color']])
+
+    extra('shapes')
     put(poly(smooth(f['nose'])), C['nose'])
+    extra('lines')
     for m in f['mouth']:
         put(stroke(m), C['line'])
     put(stroke(f['lip']), C['crease'])
@@ -91,6 +100,8 @@ def draw(id):
         t = np.clip((yy - (i['c'][1] + 0.8)) / 1.0, 0, 1)[:, None]
         put(inn * (1 - t), C['iris'])
         put(inn * t, C['iris_dark'])
+        if 'glow' in e:  # the light that gathers at the lower edge of the iris
+            put(ell(*e['glow']['c'], *e['glow']['r']) * inn, C['iris_light'])
         pu = ell(*e['pupil']['c'], *e['pupil']['r']) * sc
         put(pu, C['pupil'])
         iris = np.maximum(iris, o * (1 - pu))
@@ -105,6 +116,8 @@ def draw(id):
         put(L, C['lash'])
         iris = iris * (1 - L)
         put(poly(smooth(e['brow'])), C['brow'])
+    extra('shapes', True)
+    extra('lines', True)
     return rgb, al, iris
 
 

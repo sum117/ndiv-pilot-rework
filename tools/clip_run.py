@@ -221,9 +221,14 @@ def reel(out, libs, only, outfit='casual', fps=30):
         'male_hardsuit': 'mhs',
         'male_uniform': 'mu',
     }  # (the game reads the body from the file's name)
-    place = lambda x: (
-        f'{SET}ours/{name[x.rsplit("_", 1)[0]]}_{x.rsplit("_", 1)[1]}.glb' if ours(x) else f'{SET}{x.replace("~", "_own")}.glb'
-    )
+
+    def place(x):
+        if not ours(x):
+            return f'{SET}{x.replace("~", "_own")}.glb'
+        p, style = x.rsplit('_', 1)
+        # the outfits that share the hardsuit's names in the game each get a folder
+        return f'{SET}ours/{name[p]}_{style}.glb' if p in name else f'{SET}ours/{p}/{"hsd" if p[0] == "f" else "mhs"}_{style}.glb'
+
     cast = lambda x: {
         **mine('female_casual' if x.startswith(('female', 'master', 'hsd', 'fu', 'kurenai', 'yashiro')) else 'male_casual'),
         'name': x,
